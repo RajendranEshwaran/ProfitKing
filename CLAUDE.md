@@ -65,13 +65,17 @@ Use a different simulator with `SIM="iPhone 17 Pro"`. No linter is configured.
 - **CI**: `.github/workflows/ci.yml` runs `make test` on `macos-26` for pushes to `main` and for pull requests. It uploads the `.xcresult` when a run fails.
 - The scheme is shared (`ProfitKing.xcodeproj/xcshareddata/xcschemes/`) so CI can see it. A new test target must be added to its `<Testables>`.
 
-## Current code (template state)
+## Current code
 
-The rules above describe the target architecture. The code doesn't follow them yet:
+Screens are being built from the design canvas "Stock alerts iOS app screens" (Indigo glass page).
 
-- `ProfitKingApp.swift` creates one persistent `ModelContainer` from an explicit `Schema([...])` and injects it with `.modelContainer(...)`. **Every new `@Model` type must be added to that schema array.**
-- `ContentView` reads data with `@Query` and writes through `@Environment(\.modelContext)`. It has no ViewModel, `DesignSystem/` or card registry yet.
-- Previews use `.modelContainer(for: ..., inMemory: true)` so they don't touch the persistent store.
+- **App root**: `ProfitKingApp` owns an `AppViewModel` and shows `RootView`, which shows `LoginView` until a `UserSession` exists. Screens report back through event enums (e.g. `LoginEvent`), which `AppViewModel.handle(_:)` routes. Screens that don't exist yet show a "Not built yet" alert.
+- **Services** live in `Services/` as protocols with typed throws (e.g. `AuthService ... async throws(AuthError)`). The app injects `DevelopmentAuthService`, a stand-in that accepts any login and must be replaced with the planned security work. Previews use `PreviewAuthService` (`#if DEBUG`); tests use `ProfitKingTests/Mocks/`.
+- **DesignSystem** so far: `DesignTokens` (light and dark), `AppBackground`, `glassSurface()`, `PrimaryButton`, `SecondaryButton` (glass or inverse), `GlassTextField`, `TextLinkButtonStyle`, `LabeledDivider`, `AppLogoBadge`. Fonts are system text styles; the design's Plus Jakarta Sans isn't bundled.
+- `GlassTextField` placeholders are `LocalizedStringResource`, not `LocalizedStringKey`. A `LocalizedStringKey` is parsed as Markdown, which turns an email placeholder into a blue link.
+- `ContentView` is still the template, shown after sign-in. Replace it with the Watchlist instead of extending it.
+- `ProfitKingApp.swift` creates one persistent `ModelContainer` from an explicit `Schema([...])`. **Every new `@Model` type must be added to that schema array.**
+- Check UI in the simulator: `make run`, then `xcrun simctl io "iPhone 17" screenshot <file>.png`. Switch appearance and text size with `xcrun simctl ui "iPhone 17" appearance dark` and `content_size accessibility-extra-large`.
 
 ## Project configuration to keep in mind
 

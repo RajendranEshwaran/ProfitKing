@@ -10,6 +10,9 @@ import SwiftData
 
 @main
 struct ProfitKingApp: App {
+    // DevelopmentAuthService accepts any login; it is replaced with the security work.
+    @State private var appViewModel = AppViewModel(authService: DevelopmentAuthService())
+
     var sharedModelContainer: ModelContainer = {
         let schema = Schema([
             Item.self,
@@ -25,7 +28,7 @@ struct ProfitKingApp: App {
 
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            RootView(viewModel: appViewModel)
         }
         .modelContainer(sharedModelContainer)
     }
