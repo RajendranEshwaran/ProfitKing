@@ -6,8 +6,19 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXContainerItemProxy section */
+		B47AB41630D4979E0024C077 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = B47AB3F730D4979D0024C077 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = B47AB3FE30D4979D0024C077;
+			remoteInfo = ProfitKing;
+		};
+/* End PBXContainerItemProxy section */
+
 /* Begin PBXFileReference section */
 		B47AB3FF30D4979D0024C077 /* ProfitKing.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ProfitKing.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		B47AB41030D4979E0024C077 /* ProfitKingTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ProfitKingTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -16,10 +27,22 @@
 			path = ProfitKing;
 			sourceTree = "<group>";
 		};
+		B47AB41130D4979E0024C077 /* ProfitKingTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = ProfitKingTests;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
 		B47AB3FC30D4979D0024C077 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B47AB41330D4979E0024C077 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -33,6 +56,7 @@
 			isa = PBXGroup;
 			children = (
 				B47AB40130D4979D0024C077 /* ProfitKing */,
+				B47AB41130D4979E0024C077 /* ProfitKingTests */,
 				B47AB40030D4979D0024C077 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -41,6 +65,7 @@
 			isa = PBXGroup;
 			children = (
 				B47AB3FF30D4979D0024C077 /* ProfitKing.app */,
+				B47AB41030D4979E0024C077 /* ProfitKingTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -70,6 +95,29 @@
 			productReference = B47AB3FF30D4979D0024C077 /* ProfitKing.app */;
 			productType = "com.apple.product-type.application";
 		};
+		B47AB41530D4979E0024C077 /* ProfitKingTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B47AB41A30D4979E0024C077 /* Build configuration list for PBXNativeTarget "ProfitKingTests" */;
+			buildPhases = (
+				B47AB41230D4979E0024C077 /* Sources */,
+				B47AB41330D4979E0024C077 /* Frameworks */,
+				B47AB41430D4979E0024C077 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				B47AB41730D4979E0024C077 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				B47AB41130D4979E0024C077 /* ProfitKingTests */,
+			);
+			name = ProfitKingTests;
+			packageProductDependencies = (
+			);
+			productName = ProfitKingTests;
+			productReference = B47AB41030D4979E0024C077 /* ProfitKingTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -82,6 +130,10 @@
 				TargetAttributes = {
 					B47AB3FE30D4979D0024C077 = {
 						CreatedOnToolsVersion = 26.0;
+					};
+					B47AB41530D4979E0024C077 = {
+						CreatedOnToolsVersion = 26.0;
+						TestTargetID = B47AB3FE30D4979D0024C077;
 					};
 				};
 			};
@@ -100,12 +152,20 @@
 			projectRoot = "";
 			targets = (
 				B47AB3FE30D4979D0024C077 /* ProfitKing */,
+				B47AB41530D4979E0024C077 /* ProfitKingTests */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
 		B47AB3FD30D4979D0024C077 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B47AB41430D4979E0024C077 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -122,7 +182,22 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		B47AB41230D4979E0024C077 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		B47AB41730D4979E0024C077 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = B47AB3FE30D4979D0024C077 /* ProfitKing */;
+			targetProxy = B47AB41630D4979E0024C077 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		B47AB40A30D4979E0024C077 /* Debug */ = {
@@ -270,7 +345,7 @@
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
-				SWIFT_VERSION = 5.0;
+				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Debug;
@@ -301,8 +376,50 @@
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
-				SWIFT_VERSION = 5.0;
+				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		B47AB41830D4979E0024C077 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "Rajendran-Eshwaran.ProfitKingTests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/ProfitKing.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/ProfitKing";
+			};
+			name = Debug;
+		};
+		B47AB41930D4979E0024C077 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "Rajendran-Eshwaran.ProfitKingTests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/ProfitKing.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/ProfitKing";
 			};
 			name = Release;
 		};
@@ -323,6 +440,15 @@
 			buildConfigurations = (
 				B47AB40D30D4979E0024C077 /* Debug */,
 				B47AB40E30D4979E0024C077 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		B47AB41A30D4979E0024C077 /* Build configuration list for PBXNativeTarget "ProfitKingTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B47AB41830D4979E0024C077 /* Debug */,
+				B47AB41930D4979E0024C077 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

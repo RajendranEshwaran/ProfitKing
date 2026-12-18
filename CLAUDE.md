@@ -1,0 +1,81 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Project
+
+ProfitKing is a SwiftUI + SwiftData app for iPhone and iPad (`TARGETED_DEVICE_FAMILY = 1,2`). It requires iOS 26.0 or later. Right now it is the stock Xcode template: one `Item` model shown in a `NavigationSplitView` list.
+
+## Build and run
+
+Use the `Makefile`. It wraps `xcodebuild` with the shared `ProfitKing` scheme, the `iPhone 17` simulator, and `build/DerivedData`:
+
+```sh
+make build                                   # build for the simulator
+make test                                    # run all unit tests
+make test-one ONLY=ItemTests                 # one suite
+make test-one ONLY=ItemTests/deleteRemovesItem   # one test ("()" is appended automatically)
+make run                                     # build, install and launch in the simulator
+make clean
+```
+
+Use a different simulator with `SIM="iPhone 17 Pro"`. No linter is configured.
+
+## Engineering Rules
+
+### Architecture
+- MVVM only. Views render state and forward user actions; no business logic in Views.
+- ViewModels are `@Observable` and `@MainActor`. One ViewModel per screen or card.
+- Every service (market data, alerts, persistence) is a protocol, injected into the ViewModel through its initializer. No singletons inside ViewModels.
+- Networking lives in actors (Finnhub WebSocket, Polygon REST). Persistence uses SwiftData.
+
+### Reusable UI components
+- All UI is built from components in `DesignSystem/`: GlassCard, PrimaryButton, SecondaryButton, PricePill, SegmentedPicker, SparklineView.
+- Components take configuration through parameters or styles (e.g. `ButtonStyle`) so they can be customized later.
+- Colors, spacing, radii and fonts come from `DesignTokens.swift`. Never hard-code a color or a size in a View.
+
+### Visual style
+- Indigo glass theme: primary #5B4CF5, gradient #6D5BFF→#9B5CF6, gains #087F56, losses #D2412F.
+- Cards use `.ultraThinMaterial` with a 1pt white border and a soft shadow.
+- Buttons: gradient fill, glow shadow, pressed-state scale animation, haptic feedback, minimum 44pt tap target.
+
+### Dashboard and cards
+- Every feature is a card conforming to `DashboardCard` (id, title, view, ViewModel).
+- Cards are registered in `CardRegistry`; the Dashboard renders whatever the registry holds, so cards can be added, removed and reordered while the app runs.
+- The user's card order is saved with SwiftData.
+
+### Multi-device
+- Support iPhone and iPad in portrait and landscape. Use size classes, `ViewThatFits` and adaptive grids; never fixed screen widths.
+- iPad uses `NavigationSplitView`; iPhone uses `NavigationStack`.
+
+### Code quality
+- Swift 6 strict concurrency, async/await only. No force unwraps, no `try!`.
+- Small, single-purpose types. Document public APIs with `///`.
+- Accessibility: Dynamic Type, VoiceOver labels on icon-only buttons.
+
+### Testing
+- Every ViewModel and service gets unit tests (Swift Testing, `@Test`), using mock services.
+- Every component has a SwiftUI Preview, including dark mode and large text.
+- A change is done only when `make test` passes (scheme `ProfitKing`, iPhone 17 simulator).
+
+## Automation
+
+- **Tests**: `ProfitKingTests/` is a hosted unit-test target (Swift Testing, `@testable import ProfitKing`). Tests build a fresh in-memory `ModelContainer` per test. Mark suites `@MainActor`, because app types are main-actor isolated by default and the test target doesn't have that default.
+- **Claude Code hook**: `.claude/settings.json` runs `.claude/hooks/build-on-swift-edit.sh` after every Swift edit. It does an incremental `build-for-testing` (about 3s), and on failure the compiler errors come back to Claude as a blocking message. Fix them before moving on.
+- **CI**: `.github/workflows/ci.yml` runs `make test` on `macos-26` for pushes to `main` and for pull requests. It uploads the `.xcresult` when a run fails.
+- The scheme is shared (`ProfitKing.xcodeproj/xcshareddata/xcschemes/`) so CI can see it. A new test target must be added to its `<Testables>`.
+
+## Current code (template state)
+
+The rules above describe the target architecture. The code doesn't follow them yet:
+
+- `ProfitKingApp.swift` creates one persistent `ModelContainer` from an explicit `Schema([...])` and injects it with `.modelContainer(...)`. **Every new `@Model` type must be added to that schema array.**
+- `ContentView` reads data with `@Query` and writes through `@Environment(\.modelContext)`. It has no ViewModel, `DesignSystem/` or card registry yet.
+- Previews use `.modelContainer(for: ..., inMemory: true)` so they don't touch the persistent store.
+
+## Project configuration to keep in mind
+
+- **File-system synchronized groups** (`objectVersion = 77`): files you add under `ProfitKing/` join the target automatically. Don't edit `project.pbxproj` to register source files.
+- **Default actor isolation is `MainActor`** (`SWIFT_DEFAULT_ACTOR_ISOLATION`), with `SWIFT_APPROACHABLE_CONCURRENCY` turned on. Types are main-actor isolated unless marked otherwise, so mark background work explicitly (`nonisolated`, `@concurrent`, or a custom actor).
+- `SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY` is on: every file must import the modules whose members it uses.
+- Language mode is Swift 6 (`SWIFT_VERSION = 6.0`) for both targets, so data-race errors fail the build.
