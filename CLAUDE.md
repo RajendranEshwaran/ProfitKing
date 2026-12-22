@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-ProfitKing is a SwiftUI + SwiftData app for iPhone and iPad (`TARGETED_DEVICE_FAMILY = 1,2`). It requires iOS 26.0 or later. Right now it is the stock Xcode template: one `Item` model shown in a `NavigationSplitView` list.
+ProfitKing is a SwiftUI + SwiftData app for iPhone and iPad (`TARGETED_DEVICE_FAMILY = 1,2`). It requires iOS 26.0 or later. It is a stock price alert app: a watchlist with live prices, price alerts, and a log of alerts that fired.
 
 ## Build and run
 
@@ -13,8 +13,8 @@ Use the `Makefile`. It wraps `xcodebuild` with the shared `ProfitKing` scheme, t
 ```sh
 make build                                   # build for the simulator
 make test                                    # run all unit tests
-make test-one ONLY=ItemTests                 # one suite
-make test-one ONLY=ItemTests/deleteRemovesItem   # one test ("()" is appended automatically)
+make test-one ONLY=AlertEvaluatorTests       # one suite
+make test-one ONLY=AlertEvaluatorTests/aboveFiresAtOrOverTarget   # one test ("()" is appended automatically)
 make run                                     # build, install and launch in the simulator
 make clean
 ```
@@ -67,15 +67,20 @@ Use a different simulator with `SIM="iPhone 17 Pro"`. No linter is configured.
 
 ## Current code
 
-Screens are being built from the design canvas "Stock alerts iOS app screens" (Indigo glass page).
+All screens from the design canvas "Stock alerts iOS app screens" (Indigo glass page) are built: Log in, Sign up, Onboarding, Watchlist dashboard, Add ticker, Stock detail, New/Edit alert, Alerts, Activity, Settings. Password reset has no design yet and shows a "Not built yet" alert.
 
-- **App root**: `ProfitKingApp` owns an `AppViewModel` and shows `RootView`, which shows `LoginView` until a `UserSession` exists. Screens report back through event enums (e.g. `LoginEvent`), which `AppViewModel.handle(_:)` routes. Screens that don't exist yet show a "Not built yet" alert.
-- **Services** live in `Services/` as protocols with typed throws (e.g. `AuthService ... async throws(AuthError)`). The app injects `DevelopmentAuthService`, a stand-in that accepts any login and must be replaced with the planned security work. Previews use `PreviewAuthService` (`#if DEBUG`); tests use `ProfitKingTests/Mocks/`.
-- **DesignSystem** so far: `DesignTokens` (light and dark), `AppBackground`, `glassSurface()`, `PrimaryButton`, `SecondaryButton` (glass or inverse), `GlassTextField`, `TextLinkButtonStyle`, `LabeledDivider`, `AppLogoBadge`. Fonts are system text styles; the design's Plus Jakarta Sans isn't bundled.
-- `GlassTextField` placeholders are `LocalizedStringResource`, not `LocalizedStringKey`. A `LocalizedStringKey` is parsed as Markdown, which turns an email placeholder into a blue link.
-- `ContentView` is still the template, shown after sign-in. Replace it with the Watchlist instead of extending it.
-- `ProfitKingApp.swift` creates one persistent `ModelContainer` from an explicit `Schema([...])`. **Every new `@Model` type must be added to that schema array.**
-- Check UI in the simulator: `make run`, then `xcrun simctl io "iPhone 17" screenshot <file>.png`. Switch appearance and text size with `xcrun simctl ui "iPhone 17" appearance dark` and `content_size accessibility-extra-large`.
+- **App flow**: `ProfitKingApp` builds `AppDependencies` (auth, `SwiftDataStore`, market data, notifications) and an `AppViewModel`, whose `phase` drives `RootView`: login → signup → onboarding (first sign-in only) → main. Screens report back through event enums (`LoginEvent`, `SignupEvent`, `SettingsEvent`) or closures; ViewModels never reach up to their owner directly.
+- **Main app**: `MainViewModel` exists only while signed in. It owns the tab ViewModels, one `NavigationRouter` per tab, the `CardRegistry`, and the `AlertMonitor`. `MainView` is a `TabView` (`.sidebarAdaptable`); each tab uses `AdaptiveNavigation`, which is a `NavigationSplitView` in regular width and a `NavigationStack` in compact width. Push screens with `router.show(.stock(symbol:))`, never with `NavigationLink`, so both layouts work.
+- **Dashboard**: cards conform to `DashboardCard` (`Features/Dashboard/`) and are registered in `CardRegistry`, which saves the visible order through `DashboardLayoutStore`. Each card has its own ViewModel and view in `Features/Dashboard/Cards/`. Add a card by registering it in `MainViewModel.init`; give it a new stable `DashboardCardID` (saved on disk, never rename).
+- **Reloading**: ViewModels that load in `.task` expose `refreshID` and `refresh()`; views use `.task(id: viewModel.refreshID)`. `MainViewModel.refresh()` runs on tab switches, pops and sheet dismissals so data changed on one screen shows on the others.
+- **ViewModel ownership**: a view handed a ViewModel that its parent builds in `body` (e.g. `StockDetailView` from a navigation destination) must keep it in `@State`, or every parent redraw swaps in a fresh, unloaded ViewModel.
+- **Services** (`Services/`) are protocols with typed throws. Stand-ins that must be replaced: `DevelopmentAuthService` (accepts any login; replaced with the planned security work) and `SampleMarketDataService` (random-walk sample prices; replaced with the Finnhub WebSocket / Polygon REST actors behind `MarketDataService`). Previews use `PreviewAuthService`, `PreviewNotificationService` and `PreviewData` (all `#if DEBUG`); tests use `ProfitKingTests/Mocks/` plus `SwiftDataStore.inMemory()`.
+- **Alerts** only fire while the app is open: `AlertMonitor` evaluates live ticks with the pure `AlertEvaluator` and records events in Activity. Firing while closed needs a push server.
+- **Persistence**: `Services/Persistence/Records.swift` holds the `@Model` types and `AppSchema.models`; `ProfitKingApp` builds its container from `Schema(AppSchema.models)`. **Every new `@Model` type must be added to `AppSchema.models`.** `SwiftDataStore` keeps a strong reference to its `ModelContainer`; a `ModelContext` alone does not, and fetching after the container is freed crashes.
+- **Concurrency**: with main-actor default isolation, plain data types used from actors are marked `nonisolated` (see `Domain/`), as are static members inside actors.
+- **DesignSystem** components all have Light, Dark and Large-text Previews wrapped in `PreviewSurface`. Fixed-size icon frames use `@ScaledMetric` seeded from a token so they grow with Dynamic Type. Fonts are system text styles; the design's Plus Jakarta Sans isn't bundled.
+- `GlassTextField` and `GlassSearchField` placeholders are `LocalizedStringResource`, not `LocalizedStringKey`. A `LocalizedStringKey` is parsed as Markdown, which turns an email placeholder into a blue link.
+- **Check UI in the simulator**: `make run`, then `xcrun simctl io "iPhone 17" screenshot <file>.png`. Debug builds have a demo launch (`App/DemoLaunch.swift`) that skips Log in with sample data: `SIMCTL_CHILD_PROFITKING_DEMO=1 xcrun simctl launch "iPhone 17" Rajendran-Eshwaran.ProfitKing`, plus `SIMCTL_CHILD_PROFITKING_TAB=alerts|activity|settings` or `SIMCTL_CHILD_PROFITKING_SCREEN=stock|search|signup|onboarding`. Switch appearance and text size with `xcrun simctl ui "iPhone 17" appearance dark` and `content_size accessibility-extra-large`.
 
 ## Project configuration to keep in mind
 

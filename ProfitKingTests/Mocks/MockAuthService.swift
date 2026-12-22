@@ -24,6 +24,24 @@ actor MockAuthService: AuthService {
         receivedProviders.append(provider)
         return try result.get()
     }
+
+    struct Registration: Equatable {
+        let name: String
+        let email: String
+        let password: String
+    }
+
+    private(set) var receivedRegistrations: [Registration] = []
+    private(set) var signOutCount = 0
+
+    func signUp(name: String, email: String, password: String) async throws(AuthError) -> UserSession {
+        receivedRegistrations.append(Registration(name: name, email: email, password: password))
+        return try result.get()
+    }
+
+    func signOut() async {
+        signOutCount += 1
+    }
 }
 
 /// Collects the events a ViewModel sends to its owner.

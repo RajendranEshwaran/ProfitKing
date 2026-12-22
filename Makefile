@@ -18,7 +18,7 @@ PRETTY      := $(shell command -v xcbeautify >/dev/null 2>&1 && echo "| xcbeauti
 help:
 	@echo "make build                     Build the app for the simulator"
 	@echo "make test                      Run all unit tests"
-	@echo "make test-one ONLY=ItemTests/deleteRemovesItem   Run one suite or test"
+	@echo "make test-one ONLY=Suite/testName  Run one suite or test"
 	@echo "make run                       Build, install and launch in the simulator"
 	@echo "make clean                     Delete build output"
 
@@ -29,7 +29,7 @@ test:
 	set -o pipefail && $(XCODEBUILD) test $(PRETTY)
 
 test-one:
-	@test -n "$(ONLY)" || { echo "Usage: make test-one ONLY=ItemTests[/testName]"; exit 1; }
+	@test -n "$(ONLY)" || { echo "Usage: make test-one ONLY=Suite[/testName]"; exit 1; }
 	@# Swift Testing IDs end in "()"; without it the filter silently matches nothing.
 	set -o pipefail; t='$(ONLY)'; \
 	case "$$t" in */*[!\)]) t="$$t()";; esac; \
