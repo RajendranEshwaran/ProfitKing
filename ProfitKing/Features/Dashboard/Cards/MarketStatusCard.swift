@@ -7,15 +7,15 @@ import SwiftUI
 @MainActor
 final class MarketStatusCardViewModel {
     private(set) var status: MarketStatus
-    let providerName: String
 
     private let calendar: MarketCalendar
+    private let marketData: any MarketDataService
     private let now: () -> Date
     private static let easternTime = TimeZone(identifier: "America/New_York") ?? .gmt
 
-    init(calendar: MarketCalendar = MarketCalendar(), providerName: String, now: @escaping () -> Date = { .now }) {
+    init(calendar: MarketCalendar = MarketCalendar(), marketData: any MarketDataService, now: @escaping () -> Date = { .now }) {
         self.calendar = calendar
-        self.providerName = providerName
+        self.marketData = marketData
         self.now = now
         self.status = calendar.status(at: now())
     }
@@ -28,6 +28,13 @@ final class MarketStatusCardViewModel {
         }
         let time = status.nextChange.formatted(Date.FormatStyle(timeZone: Self.easternTime).weekday(.abbreviated).hour().minute())
         return String(localized: "Market closed · opens \(time) ET")
+    }
+
+    /// "Live · Finnhub", or a note that prices are samples until a key is added.
+    var sourceText: String {
+        marketData.isLive
+            ? String(localized: "Live · \(marketData.providerName)")
+            : String(localized: "Sample data · add API keys in Settings")
     }
 
     func refresh() {
@@ -64,7 +71,7 @@ struct MarketStatusCardView: View {
     }
 
     private var providerLabel: some View {
-        Text("Live · \(viewModel.providerName)")
+        Text(viewModel.sourceText)
             .font(DesignTokens.Typography.micro)
             .foregroundStyle(DesignTokens.Colors.textTertiary)
     }
@@ -84,14 +91,14 @@ struct MarketStatusCard: DashboardCard {
 
 #if DEBUG
 #Preview("Light") {
-    PreviewSurface { MarketStatusCardView(viewModel: MarketStatusCardViewModel(providerName: "Sample data")) }
+    PreviewSurface { MarketStatusCardView(viewModel: MarketStatusCardViewModel(marketData: SampleMarketDataService())) }
 }
 #Preview("Dark") {
-    PreviewSurface { MarketStatusCardView(viewModel: MarketStatusCardViewModel(providerName: "Sample data")) }
+    PreviewSurface { MarketStatusCardView(viewModel: MarketStatusCardViewModel(marketData: SampleMarketDataService())) }
         .preferredColorScheme(.dark)
 }
 #Preview("Large text") {
-    PreviewSurface { MarketStatusCardView(viewModel: MarketStatusCardViewModel(providerName: "Sample data")) }
+    PreviewSurface { MarketStatusCardView(viewModel: MarketStatusCardViewModel(marketData: SampleMarketDataService())) }
         .dynamicTypeSize(.accessibility3)
 }
 #endif

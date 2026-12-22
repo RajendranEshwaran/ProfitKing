@@ -6,5 +6,7 @@ struct AppDependencies {
     let authService: any AuthService
     let store: any AppDataStore
     let marketData: any MarketDataService
+    /// The user's market-data API keys, kept in the Keychain.
+    let keyService: any MarketDataKeyService
     let notifications: any NotificationService
 }

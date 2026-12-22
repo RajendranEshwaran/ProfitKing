@@ -26,17 +26,23 @@ struct ProfitKingApp: App {
         UNUserNotificationCenter.current().delegate = notificationPresenter
 
         var store: any AppDataStore = SwiftDataStore(container: container)
+        let keyStore = KeychainAPIKeyStore()
+        // Live with the user's own Finnhub/Polygon keys; sample prices until a Finnhub key is saved.
+        var marketData: any MarketDataService = LiveMarketDataService(keys: keyStore, fallback: SampleMarketDataService())
         #if DEBUG
         let demo = DemoLaunch(environment: ProcessInfo.processInfo.environment)
-        if demo.isEnabled { store = PreviewData.store(onboarded: !demo.showsOnboarding) }
+        if demo.isEnabled {
+            store = PreviewData.store(onboarded: !demo.showsOnboarding)
+            marketData = SampleMarketDataService()
+        }
         #endif
 
         let dependencies = AppDependencies(
             // Accepts any login; replaced with the planned security work.
             authService: DevelopmentAuthService(),
             store: store,
-            // Sample prices; replaced with the Finnhub / Polygon actors.
-            marketData: SampleMarketDataService(),
+            marketData: marketData,
+            keyService: ValidatingMarketDataKeyService(store: keyStore),
             notifications: UserNotificationService()
         )
         let appViewModel = AppViewModel(dependencies: dependencies)
