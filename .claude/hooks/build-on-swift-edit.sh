@@ -15,7 +15,7 @@ cd "$project_dir" || exit 0
 # build-for-testing also compiles ProfitKingTests, catching breakage there too.
 log=$(xcodebuild -project ProfitKing.xcodeproj -scheme ProfitKing \
   -destination 'platform=iOS Simulator,name=iPhone 17' \
-  -derivedDataPath build/DerivedData CODE_SIGNING_ALLOWED=NO \
+  -derivedDataPath build/DerivedData CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= \
   -quiet build-for-testing 2>&1)
 status=$?
 

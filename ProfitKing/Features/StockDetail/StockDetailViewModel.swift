@@ -68,17 +68,20 @@ final class StockDetailViewModel {
         return "\(arrow) \(PriceFormat.change(quote.change)) (\(PriceFormat.unsignedPercent(abs(quote.changePercent), fractionDigits: 2)))"
     }
 
-    /// Open, High, Low, Prev close, Volume, 52w high.
+    /// Open, High, Low, Prev close, Volume (when reported), 52w high.
     var stats: [(label: String, value: String)] {
         guard let quote else { return [] }
-        return [
-            (String(localized: "Open"), PriceFormat.price(quote.open)),
-            (String(localized: "High"), PriceFormat.price(quote.high)),
-            (String(localized: "Low"), PriceFormat.price(quote.low)),
-            (String(localized: "Prev close"), PriceFormat.price(quote.previousClose)),
-            (String(localized: "Volume"), PriceFormat.volume(quote.volume)),
-            (String(localized: "52w high"), PriceFormat.price(quote.fiftyTwoWeekHigh)),
+        var stats = [
+            (label: String(localized: "Open"), value: PriceFormat.price(quote.open)),
+            (label: String(localized: "High"), value: PriceFormat.price(quote.high)),
+            (label: String(localized: "Low"), value: PriceFormat.price(quote.low)),
+            (label: String(localized: "Prev close"), value: PriceFormat.price(quote.previousClose)),
         ]
+        if let volume = quote.volume {
+            stats.append((label: String(localized: "Volume"), value: PriceFormat.volume(volume)))
+        }
+        stats.append((label: String(localized: "52w high"), value: PriceFormat.price(quote.fiftyTwoWeekHigh)))
+        return stats
     }
 
     func distanceText(for alert: PriceAlert) -> String {

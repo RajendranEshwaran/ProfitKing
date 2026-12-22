@@ -70,7 +70,7 @@ final class MainViewModel {
         settings = SettingsViewModel(
             preferencesStore: store, activityStore: store,
             notifications: dependencies.notifications, authService: dependencies.authService,
-            providerName: market.providerName, accountEmail: session.email,
+            marketData: market, keyService: dependencies.keyService, accountEmail: session.email,
             onEvent: { event in
                 switch event {
                 case .signedOut: onSignOut()
@@ -78,7 +78,7 @@ final class MainViewModel {
             }
         )
 
-        registry.register(MarketStatusCard(viewModel: MarketStatusCardViewModel(providerName: market.providerName)))
+        registry.register(MarketStatusCard(viewModel: MarketStatusCardViewModel(marketData: market)))
         registry.register(NearTriggerCard(viewModel: nearTrigger))
         registry.register(MyStocksCard(viewModel: myStocks))
         owner.main = self

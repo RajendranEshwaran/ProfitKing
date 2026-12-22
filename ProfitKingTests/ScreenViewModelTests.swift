@@ -337,7 +337,8 @@ struct ActivityViewModelTests {
 @MainActor
 struct SettingsViewModelTests {
     private func makeSUT(
-        status: NotificationAuthorization = .notDetermined
+        status: NotificationAuthorization = .notDetermined,
+        keyService: MockMarketDataKeyService = MockMarketDataKeyService()
     ) throws -> (SettingsViewModel, SwiftDataStore, MockAuthService, MockNotificationService, EventRecorder<SettingsEvent>) {
         let store = try SwiftDataStore.inMemory()
         let auth = MockAuthService(result: .success(UserSession(userID: "u", email: "ada@example.com")))
@@ -345,7 +346,8 @@ struct SettingsViewModelTests {
         let recorder = EventRecorder<SettingsEvent>()
         let viewModel = SettingsViewModel(
             preferencesStore: store, activityStore: store, notifications: notifications, authService: auth,
-            providerName: "Mock", accountEmail: "ada@example.com", appVersion: "1.0 (1)",
+            marketData: MockMarketDataService(), keyService: keyService,
+            accountEmail: "ada@example.com", appVersion: "1.0 (1)",
             onEvent: { recorder.record($0) }
         )
         return (viewModel, store, auth, notifications, recorder)
@@ -399,6 +401,74 @@ struct SettingsViewModelTests {
         await viewModel.load()
         viewModel.setQuietHours(enabled: false, startMinutes: 0, endMinutes: 0)
         #expect(viewModel.quietHoursText == "Off")
+    }
+}
+
+@MainActor
+struct SettingsAPIKeyTests {
+    private func makeSUT(_ keys: MockMarketDataKeyService) throws -> SettingsViewModel {
+        let store = try SwiftDataStore.inMemory()
+        return SettingsViewModel(
+            preferencesStore: store, activityStore: store, notifications: MockNotificationService(),
+            authService: MockAuthService(result: .success(UserSession(userID: "u", email: "a@b.c"))),
+            marketData: MockMarketDataService(), keyService: keys,
+            accountEmail: "a@b.c", appVersion: "1.0 (1)", onEvent: { _ in }
+        )
+    }
+
+    @Test func loadShowsWhichKeysAreSaved() async throws {
+        let viewModel = try makeSUT(MockMarketDataKeyService(saved: [.finnhub]))
+        await viewModel.load()
+        #expect(viewModel.savedKeys == [.finnhub])
+        #expect(viewModel.keyStatusText(for: .finnhub) == "Saved")
+        #expect(viewModel.keyStatusText(for: .polygon) == "Not set")
+    }
+
+    @Test func savingAKeyClosesTheSheetAndConfirms() async throws {
+        let keys = MockMarketDataKeyService()
+        let viewModel = try makeSUT(keys)
+        await viewModel.load()
+
+        viewModel.editKey(for: .polygon)
+        viewModel.keyDraft = "pk_123"
+        await viewModel.saveKey()
+
+        #expect(keys.savedKeys == ["pk_123"])
+        #expect(viewModel.savedKeys == [.polygon])
+        #expect(viewModel.editingKeyFor == nil)
+        #expect(viewModel.keyDraft.isEmpty)
+        #expect(viewModel.confirmationMessage == "Polygon key saved.")
+    }
+
+    @Test func rejectedKeyKeepsTheSheetOpenWithTheReason() async throws {
+        let viewModel = try makeSUT(MockMarketDataKeyService(saveError: .rejected(.invalidAPIKey(.finnhub))))
+        viewModel.editKey(for: .finnhub)
+        viewModel.keyDraft = "nope"
+
+        await viewModel.saveKey()
+
+        #expect(viewModel.editingKeyFor == .finnhub)
+        #expect(viewModel.keyErrorMessage == "Finnhub didn't accept that API key. Check it in Settings.")
+        #expect(viewModel.savedKeys.isEmpty)
+        #expect(!viewModel.isSavingKey)
+    }
+
+    @Test func editingStartsBlankAndCancelClears() throws {
+        let viewModel = try makeSUT(MockMarketDataKeyService(saved: [.finnhub]))
+        viewModel.editKey(for: .finnhub)
+        #expect(viewModel.keyDraft.isEmpty)
+        viewModel.keyDraft = "half typed"
+        viewModel.cancelKeyEdit()
+        #expect(viewModel.editingKeyFor == nil)
+        #expect(viewModel.keyDraft.isEmpty)
+    }
+
+    @Test func removingAKeyUpdatesStatus() async throws {
+        let viewModel = try makeSUT(MockMarketDataKeyService(saved: [.finnhub, .polygon]))
+        await viewModel.load()
+        viewModel.removeKey(for: .polygon)
+        #expect(viewModel.savedKeys == [.finnhub])
+        #expect(viewModel.confirmationMessage == "Polygon key removed.")
     }
 }
 
@@ -515,11 +585,12 @@ struct DashboardCardViewModelTests {
     }
 
     @Test func marketStatusText() {
-        let open = MarketStatusCardViewModel(providerName: "Mock", now: { Fixtures.newYork(hour: 11) })
+        let open = MarketStatusCardViewModel(marketData: MockMarketDataService(), now: { Fixtures.newYork(hour: 11) })
         #expect(open.status.isOpen)
         #expect(open.statusText.hasPrefix("Market open"))
 
-        let closed = MarketStatusCardViewModel(providerName: "Mock", now: { Fixtures.newYork(hour: 20) })
+        let closed = MarketStatusCardViewModel(marketData: MockMarketDataService(), now: { Fixtures.newYork(hour: 20) })
         #expect(closed.statusText.hasPrefix("Market closed"))
+        #expect(closed.sourceText == "Sample data · add API keys in Settings")
     }
 }

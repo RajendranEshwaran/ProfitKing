@@ -4,6 +4,7 @@ import Foundation
 /// A `MarketDataService` with scripted quotes, history and search, and no live ticks.
 actor MockMarketDataService: MarketDataService {
     nonisolated let providerName = "Mock data"
+    nonisolated let isLive = false
     private let quotesBySymbol: [String: Quote]
     private let historyPoints: [PricePoint]
     private let searchResult: Result<[SymbolMatch], MarketDataError>

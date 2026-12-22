@@ -16,7 +16,16 @@ final class SettingsViewModel {
     private(set) var errorMessage: String?
     private(set) var confirmationMessage: String?
 
-    let providerName: String
+    /// Which providers have a key saved.
+    private(set) var savedKeys: Set<MarketDataProvider> = []
+    /// The provider whose key is being entered, or nil when the key sheet is closed.
+    var editingKeyFor: MarketDataProvider?
+    /// The key typed into the sheet.
+    var keyDraft = ""
+    private(set) var isSavingKey = false
+    /// Why the last save failed, shown inside the key sheet.
+    private(set) var keyErrorMessage: String?
+
     let accountEmail: String
     let appVersion: String
 
@@ -24,6 +33,8 @@ final class SettingsViewModel {
     private let activityStore: any ActivityStore
     private let notifications: any NotificationService
     private let authService: any AuthService
+    private let marketData: any MarketDataService
+    private let keyService: any MarketDataKeyService
     private let onEvent: (SettingsEvent) -> Void
 
     init(
@@ -31,7 +42,8 @@ final class SettingsViewModel {
         activityStore: any ActivityStore,
         notifications: any NotificationService,
         authService: any AuthService,
-        providerName: String,
+        marketData: any MarketDataService,
+        keyService: any MarketDataKeyService,
         accountEmail: String,
         appVersion: String = SettingsViewModel.bundleVersion,
         onEvent: @escaping (SettingsEvent) -> Void
@@ -40,7 +52,8 @@ final class SettingsViewModel {
         self.activityStore = activityStore
         self.notifications = notifications
         self.authService = authService
-        self.providerName = providerName
+        self.marketData = marketData
+        self.keyService = keyService
         self.accountEmail = accountEmail
         self.appVersion = appVersion
         self.onEvent = onEvent
@@ -55,6 +68,29 @@ final class SettingsViewModel {
     }
 
     // MARK: Display
+
+    /// "Finnhub · Polygon", or "Sample data" before a Finnhub key is saved.
+    var providerName: String { marketData.providerName }
+
+    var isLive: Bool { marketData.isLive }
+
+    var pricesSubtitle: String {
+        isLive
+            ? String(localized: "Live prices from your own API keys")
+            : String(localized: "Add a Finnhub key for live prices")
+    }
+
+    func keyStatusText(for provider: MarketDataProvider) -> String {
+        savedKeys.contains(provider) ? String(localized: "Saved") : String(localized: "Not set")
+    }
+
+    /// What each provider is used for.
+    func keyPurpose(for provider: MarketDataProvider) -> String {
+        switch provider {
+        case .finnhub: String(localized: "Prices, search and live trades")
+        case .polygon: String(localized: "Charts")
+        }
+    }
 
     var notificationStatusText: String {
         switch notificationStatus {
@@ -83,6 +119,7 @@ final class SettingsViewModel {
 
     func load() async {
         preferences = (try? preferencesStore.preferences()) ?? UserPreferences()
+        refreshSavedKeys()
         notificationStatus = await notifications.authorizationStatus()
     }
 
@@ -125,6 +162,60 @@ final class SettingsViewModel {
         await authService.signOut()
         isSigningOut = false
         onEvent(.signedOut)
+    }
+
+    // MARK: API keys
+
+    /// Opens the key sheet for `provider` with an empty field. Saved keys are never shown again.
+    func editKey(for provider: MarketDataProvider) {
+        keyDraft = ""
+        keyErrorMessage = nil
+        editingKeyFor = provider
+    }
+
+    func cancelKeyEdit() {
+        editingKeyFor = nil
+        keyDraft = ""
+        keyErrorMessage = nil
+    }
+
+    /// Checks the typed key with the provider and saves it to the Keychain.
+    func saveKey() async {
+        guard let provider = editingKeyFor, !isSavingKey else { return }
+        isSavingKey = true
+        keyErrorMessage = nil
+        defer { isSavingKey = false }
+        do {
+            try await keyService.save(keyDraft, for: provider)
+            refreshSavedKeys()
+            confirmationMessage = String(localized: "\(provider.displayName) key saved.")
+            editingKeyFor = nil
+            keyDraft = ""
+        } catch {
+            keyErrorMessage = Self.message(for: error, provider: provider)
+        }
+    }
+
+    func removeKey(for provider: MarketDataProvider) {
+        do {
+            try keyService.remove(for: provider)
+            refreshSavedKeys()
+            confirmationMessage = String(localized: "\(provider.displayName) key removed.")
+        } catch {
+            errorMessage = String(localized: "Couldn't remove the key. Try again.")
+        }
+    }
+
+    private func refreshSavedKeys() {
+        savedKeys = Set(MarketDataProvider.allCases.filter { keyService.hasKey(for: $0) })
+    }
+
+    static func message(for error: MarketDataKeyError, provider: MarketDataProvider) -> String {
+        switch error {
+        case .empty: String(localized: "Paste your \(provider.displayName) API key.")
+        case .rejected(let reason): reason.userMessage
+        case .storageFailed: String(localized: "Couldn't save the key on this iPhone. Try again.")
+        }
     }
 
     func dismissMessages() {

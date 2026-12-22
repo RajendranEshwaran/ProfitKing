@@ -12,7 +12,8 @@ nonisolated struct Quote: Equatable, Sendable, Identifiable {
     let open: Double
     let high: Double
     let low: Double
-    let volume: Int
+    /// Shares traded today. Nil when the provider doesn't report it (Finnhub's free quote doesn't).
+    let volume: Int?
     let fiftyTwoWeekHigh: Double
     let updatedAt: Date
 

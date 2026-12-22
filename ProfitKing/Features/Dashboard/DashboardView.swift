@@ -112,7 +112,7 @@ private func previewDashboard() -> some View {
     let store = PreviewData.store()
     let market = SampleMarketDataService()
     let registry = CardRegistry(layoutStore: store)
-    registry.register(MarketStatusCard(viewModel: MarketStatusCardViewModel(providerName: market.providerName)))
+    registry.register(MarketStatusCard(viewModel: MarketStatusCardViewModel(marketData: market)))
     registry.register(NearTriggerCard(viewModel: NearTriggerCardViewModel(alertStore: store, marketData: market, onShowAlerts: {})))
     registry.register(MyStocksCard(viewModel: MyStocksCardViewModel(
         watchlistStore: store, alertStore: store, marketData: market, onSelect: { _ in }, onAdd: {})))
