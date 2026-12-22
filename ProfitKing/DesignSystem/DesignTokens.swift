@@ -22,6 +22,15 @@ enum DesignTokens {
 
         static let gain = Color(light: 0x087F56, dark: 0x34D399)
         static let loss = Color(light: 0xD2412F, dark: 0xFF7A66)
+        /// Pale fills behind gain and loss text, as in price pills.
+        static let gainSoft = Color(light: 0xDDF7EC, dark: 0x34D399, darkAlpha: 0.16)
+        static let lossSoft = Color(light: 0xFDE7E3, dark: 0xFF7A66, darkAlpha: 0.16)
+        /// Pale accent fill behind icons and the near-trigger banner.
+        static let accentSoft = Color(light: 0xEFE9FF, dark: 0x9A90FF, darkAlpha: 0.18)
+        /// Unfilled part of meters and the off state of switches.
+        static let track = Color(light: 0xD3D0E6, dark: 0xFFFFFF, darkAlpha: 0.16)
+        /// A neutral "off" or "closed" status.
+        static let inactive = Color(light: 0x8C89AD, dark: 0x8C89AD)
 
         /// Tint laid over the glass material.
         static let glassFill = Color(light: 0xFFFFFF, lightAlpha: 0.55, dark: 0xFFFFFF, darkAlpha: 0.08)
@@ -82,6 +91,21 @@ enum DesignTokens {
         static let logoGlyph: CGFloat = 26
         /// Caps form width on iPad and in landscape.
         static let readableContentWidth: CGFloat = 440
+        /// Caps list and detail width on iPad.
+        static let wideContentWidth: CGFloat = 720
+        static let sparklineWidth: CGFloat = 64
+        static let sparklineHeight: CGFloat = 28
+        static let chartHeight: CGFloat = 180
+        static let avatar: CGFloat = 40
+        static let iconBadge: CGFloat = 36
+        static let meterHeight: CGFloat = 6
+        static let checkbox: CGFloat = 22
+        static let statusDot: CGFloat = 8
+        static let strengthSegmentHeight: CGFloat = 4
+        /// Minimum width of a dashboard card column on iPad.
+        /// Narrowest a stat tile gets before the grid drops a column.
+        static let statTileMinWidth: CGFloat = 96
+        static let dashboardColumnMin: CGFloat = 340
     }
 
     enum Border {
@@ -100,6 +124,18 @@ enum DesignTokens {
         static let caption = Font.footnote
         static let primaryButton = Font.headline
         static let secondaryButton = Font.callout.weight(.semibold)
+        /// Titles of tab screens, as "Watchlist".
+        static let largeTitle = Font.largeTitle.bold()
+        /// Section and card headings, as "My stocks".
+        static let sectionTitle = Font.headline
+        static let rowTitle = Font.callout.weight(.semibold)
+        static let rowDetail = Font.footnote
+        static let rowValue = Font.callout.weight(.semibold).monospacedDigit()
+        /// The big price on Stock detail.
+        static let priceHero = Font.system(.largeTitle, weight: .bold).monospacedDigit()
+        static let numeric = Font.footnote.weight(.semibold).monospacedDigit()
+        static let chip = Font.footnote.weight(.semibold)
+        static let micro = Font.caption.weight(.medium)
     }
 
     enum Shadows {

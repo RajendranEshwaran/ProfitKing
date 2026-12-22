@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Shows Log in until someone signs in, then the main app.
+/// Shows Log in, Sign up, Onboarding or the main app, as `AppViewModel.phase` says.
 struct RootView: View {
     @State private var viewModel: AppViewModel
 
@@ -11,13 +11,24 @@ struct RootView: View {
 
     var body: some View {
         Group {
-            if viewModel.session != nil {
-                // Template screen; replaced when the Watchlist is built.
-                ContentView()
-            } else {
+            switch viewModel.phase {
+            case .main:
+                if let main = viewModel.main {
+                    MainView(viewModel: main)
+                }
+            case .onboarding:
+                if let onboarding = viewModel.onboarding {
+                    OnboardingView(viewModel: onboarding)
+                }
+            case .signup:
+                if let signup = viewModel.signup {
+                    SignupView(viewModel: signup)
+                }
+            case .login:
                 LoginView(viewModel: viewModel.makeLoginViewModel())
             }
         }
+        .animation(.default, value: viewModel.phase)
         .alert(
             "Not built yet",
             isPresented: $viewModel.isShowingUnbuiltNotice,
@@ -31,9 +42,17 @@ struct RootView: View {
 }
 
 #if DEBUG
-#Preview("Light") { RootView(viewModel: AppViewModel(authService: PreviewAuthService())) }
-#Preview("Dark") {
-    RootView(viewModel: AppViewModel(authService: PreviewAuthService()))
-        .preferredColorScheme(.dark)
+@MainActor
+private func previewRoot() -> RootView {
+    RootView(viewModel: AppViewModel(dependencies: AppDependencies(
+        authService: PreviewAuthService(),
+        store: PreviewData.store(),
+        marketData: SampleMarketDataService(),
+        notifications: PreviewNotificationService()
+    )))
 }
+
+#Preview("Light") { previewRoot() }
+#Preview("Dark") { previewRoot().preferredColorScheme(.dark) }
+#Preview("Large text") { previewRoot().dynamicTypeSize(.accessibility3) }
 #endif

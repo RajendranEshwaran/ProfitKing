@@ -12,6 +12,12 @@ struct PreviewAuthService: AuthService {
     func signIn(with provider: AuthProvider) async throws(AuthError) -> UserSession {
         try result.get()
     }
+
+    func signUp(name: String, email: String, password: String) async throws(AuthError) -> UserSession {
+        try result.get()
+    }
+
+    func signOut() async {}
 }
 
 extension UserSession {

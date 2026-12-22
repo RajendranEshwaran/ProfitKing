@@ -25,16 +25,19 @@ struct PrimaryButtonStyle: ButtonStyle {
 /// The screen's main call to action, with haptic feedback and a loading state.
 struct PrimaryButton: View {
     private let title: LocalizedStringKey
+    private let systemImage: String?
     private let isLoading: Bool
     private let action: () -> Void
     @State private var tapCount = 0
 
     /// - Parameters:
     ///   - title: The button's label.
+    ///   - systemImage: Optional SF Symbol shown before the title. Decorative only.
     ///   - isLoading: Shows a spinner in place of the label and ignores taps.
     ///   - action: Runs on tap.
-    init(_ title: LocalizedStringKey, isLoading: Bool = false, action: @escaping () -> Void) {
+    init(_ title: LocalizedStringKey, systemImage: String? = nil, isLoading: Bool = false, action: @escaping () -> Void) {
         self.title = title
+        self.systemImage = systemImage
         self.isLoading = isLoading
         self.action = action
     }
@@ -45,7 +48,13 @@ struct PrimaryButton: View {
             action()
         } label: {
             ZStack {
-                Text(title).opacity(isLoading ? 0 : 1)
+                HStack(spacing: DesignTokens.Spacing.s) {
+                    if let systemImage {
+                        Image(systemName: systemImage).accessibilityHidden(true)
+                    }
+                    Text(title)
+                }
+                .opacity(isLoading ? 0 : 1)
                 if isLoading {
                     ProgressView().tint(DesignTokens.Colors.onAccent)
                 }

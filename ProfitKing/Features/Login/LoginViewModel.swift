@@ -35,11 +35,11 @@ final class LoginViewModel {
 
     /// True when the email looks valid, a password is entered and nothing is running.
     var canSubmit: Bool {
-        Self.isValidEmail(trimmedEmail) && !password.isEmpty && !isBusy
+        EmailAddress.isValid(trimmedEmail) && !password.isEmpty && !isBusy
     }
 
     private var trimmedEmail: String {
-        email.trimmingCharacters(in: .whitespacesAndNewlines)
+        EmailAddress.trimmed(email)
     }
 
     private let authService: any AuthService
@@ -62,7 +62,7 @@ final class LoginViewModel {
             let session = try await authService.signIn(email: trimmedEmail, password: password)
             onEvent(.signedIn(session))
         } catch {
-            errorMessage = Self.message(for: error)
+            errorMessage = error.userMessage
         }
     }
 
@@ -75,7 +75,7 @@ final class LoginViewModel {
             let session = try await authService.signIn(with: provider)
             onEvent(.signedIn(session))
         } catch {
-            errorMessage = Self.message(for: error)
+            errorMessage = error.userMessage
         }
     }
 
@@ -85,24 +85,5 @@ final class LoginViewModel {
 
     func forgotPasswordTapped() {
         onEvent(.forgotPassword)
-    }
-
-    private static func isValidEmail(_ candidate: String) -> Bool {
-        candidate.wholeMatch(of: /[^@\s]+@[^@\s]+\.[^@\s]+/) != nil
-    }
-
-    private static func message(for error: AuthError) -> String? {
-        switch error {
-        case .invalidCredentials:
-            String(localized: "That email and password don't match. Try again.")
-        case .networkUnavailable:
-            String(localized: "Can't reach the server. Check your connection and try again.")
-        case .providerUnavailable(let provider):
-            String(localized: "Signing in with \(provider.displayName) isn't available yet.")
-        case .cancelled:
-            nil
-        case .unknown:
-            String(localized: "Something went wrong. Try again.")
-        }
     }
 }
