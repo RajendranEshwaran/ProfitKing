@@ -27,7 +27,8 @@ struct ProfitKingApp: App {
 
         var store: any AppDataStore = SwiftDataStore(container: container)
         let keyStore = KeychainAPIKeyStore()
-        // Live with the user's own Finnhub/Polygon keys; sample prices until a Finnhub key is saved.
+        APIKeyProvisioner(store: keyStore, infoDictionary: Bundle.main.infoDictionary ?? [:]).provision()
+        // Live when the build has a Finnhub key; sample prices otherwise.
         var marketData: any MarketDataService = LiveMarketDataService(keys: keyStore, fallback: SampleMarketDataService())
         #if DEBUG
         let demo = DemoLaunch(environment: ProcessInfo.processInfo.environment)
@@ -42,7 +43,6 @@ struct ProfitKingApp: App {
             authService: DevelopmentAuthService(),
             store: store,
             marketData: marketData,
-            keyService: ValidatingMarketDataKeyService(store: keyStore),
             notifications: UserNotificationService()
         )
         let appViewModel = AppViewModel(dependencies: dependencies)

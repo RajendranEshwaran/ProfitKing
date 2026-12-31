@@ -52,33 +52,6 @@ final class InMemoryAPIKeyStore: APIKeyStore {
     func delete(for provider: MarketDataProvider) throws(APIKeyStoreError) { _ = keys.withLock { $0.removeValue(forKey: provider) } }
 }
 
-/// A key service with a scripted save result.
-final class MockMarketDataKeyService: MarketDataKeyService {
-    private let saved: Mutex<Set<MarketDataProvider>>
-    private let saveError: MarketDataKeyError?
-    private let attempts = Mutex<[String]>([])
-
-    init(saved: Set<MarketDataProvider> = [], saveError: MarketDataKeyError? = nil) {
-        self.saved = Mutex(saved)
-        self.saveError = saveError
-    }
-
-    /// Keys passed to `save`, in order.
-    var savedKeys: [String] { attempts.withLock { $0 } }
-
-    func hasKey(for provider: MarketDataProvider) -> Bool { saved.withLock { $0.contains(provider) } }
-
-    func save(_ key: String, for provider: MarketDataProvider) async throws(MarketDataKeyError) {
-        attempts.withLock { $0.append(key) }
-        if let saveError { throw saveError }
-        _ = saved.withLock { $0.insert(provider) }
-    }
-
-    func remove(for provider: MarketDataProvider) throws(MarketDataKeyError) {
-        _ = saved.withLock { $0.remove(provider) }
-    }
-}
-
 /// A WebSocket the test feeds messages into and reads sent messages from.
 actor FakeSocket {
     private var inbox: [String] = []

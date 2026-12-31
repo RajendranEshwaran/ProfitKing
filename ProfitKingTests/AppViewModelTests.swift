@@ -16,7 +16,6 @@ struct AppViewModelTests {
             authService: MockAuthService(result: .success(session)),
             store: store,
             marketData: MockMarketDataService(),
-            keyService: MockMarketDataKeyService(),
             notifications: MockNotificationService()
         ))
         return (app, store)

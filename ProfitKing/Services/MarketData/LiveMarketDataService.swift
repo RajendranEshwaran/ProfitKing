@@ -1,10 +1,10 @@
 import Foundation
 
-/// Real market data from the user's own API keys, read from the Keychain on each request:
+/// Real market data, using the API keys in `APIKeyStore`, read on each request:
 /// Finnhub for quotes, search and live trades, Polygon for charts.
 ///
-/// Until a Finnhub key is saved it serves `fallback` (sample data), so the app works on first
-/// launch and says so through `isLive` and `providerName`. With a Finnhub key but no Polygon
+/// Without a Finnhub key it serves `fallback` (sample data), so the app works without any
+/// setup and says so through `isLive` and `providerName`. With a Finnhub key but no Polygon
 /// key, charts throw `.missingAPIKey(.polygon)` rather than mixing real prices with sample charts.
 /// Clients are rebuilt whenever a key changes, so new keys take effect without a restart.
 actor LiveMarketDataService: MarketDataService {

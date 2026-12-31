@@ -30,11 +30,11 @@ final class MarketStatusCardViewModel {
         return String(localized: "Market closed · opens \(time) ET")
     }
 
-    /// "Live · Finnhub", or a note that prices are samples until a key is added.
+    /// "Live · Finnhub", or a note that prices are samples.
     var sourceText: String {
         marketData.isLive
             ? String(localized: "Live · \(marketData.providerName)")
-            : String(localized: "Sample data · add API keys in Settings")
+            : String(localized: "Sample data")
     }
 
     func refresh() {

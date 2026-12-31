@@ -89,11 +89,6 @@ actor FinnhubClient {
             .map { SymbolMatch(symbol: $0.symbol, name: Self.titleCase($0.description), exchange: "US") }
     }
 
-    /// Checks the key with one cheap request. Throws `.invalidAPIKey` if Finnhub rejects it.
-    func validateKey() async throws(MarketDataError) {
-        _ = try await get("quote", ["symbol": "AAPL"], as: RawQuote.self)
-    }
-
     // MARK: Helpers
 
     private func get<Response: Decodable>(

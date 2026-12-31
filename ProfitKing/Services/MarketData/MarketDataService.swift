@@ -1,6 +1,6 @@
 import Foundation
 
-/// A market-data company the app can use. Each needs the user's own API key.
+/// A market-data company the app can use. Each needs an API key.
 nonisolated enum MarketDataProvider: String, CaseIterable, Sendable {
     /// Quotes, symbol search and live trades over a WebSocket.
     case finnhub
@@ -11,14 +11,6 @@ nonisolated enum MarketDataProvider: String, CaseIterable, Sendable {
         switch self {
         case .finnhub: "Finnhub"
         case .polygon: "Polygon"
-        }
-    }
-
-    /// Where to sign up for a free key.
-    var signupURL: URL? {
-        switch self {
-        case .finnhub: URL(string: "https://finnhub.io/register")
-        case .polygon: URL(string: "https://polygon.io/dashboard/signup")
         }
     }
 }

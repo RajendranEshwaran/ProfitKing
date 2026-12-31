@@ -1,0 +1,7 @@
+// Build settings for the ProfitKing app target.
+// Blank keys build fine: the app then shows sample data.
+FINNHUB_API_KEY =
+POLYGON_API_KEY =
+
+// Your real keys. Git-ignored; copy Secrets.example.xcconfig to create it.
+#include? "Secrets.xcconfig"

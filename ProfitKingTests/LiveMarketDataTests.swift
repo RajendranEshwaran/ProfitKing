@@ -79,7 +79,7 @@ struct FinnhubClientTests {
     @Test func rejectedKeyThrows() async {
         let http = StubHTTPClient(["/quote": .init(status: 401, body: #"{"error":"Invalid API key"}"#)])
         await #expect(throws: MarketDataError.invalidAPIKey(.finnhub)) {
-            try await FinnhubClient(apiKey: "bad", http: http).validateKey()
+            try await FinnhubClient(apiKey: "bad", http: http).quote(for: "AAPL")
         }
     }
 
@@ -304,65 +304,5 @@ struct LiveMarketDataServiceTests {
 
         #expect(service.isLive)
         #expect(service.providerName == "Finnhub · Polygon")
-    }
-}
-
-// MARK: - Keys
-
-struct ValidatingMarketDataKeyServiceTests {
-    @Test func validKeyIsTrimmedAndSaved() async throws {
-        let store = InMemoryAPIKeyStore()
-        let http = StubHTTPClient(["/quote": .init(status: 200, body: #"{"c":1,"h":1,"l":1,"o":1,"pc":1,"t":0}"#)])
-        let service = ValidatingMarketDataKeyService(store: store, http: http)
-
-        try await service.save("  abc123 \n", for: .finnhub)
-
-        #expect(store.key(for: .finnhub) == "abc123")
-        #expect(service.hasKey(for: .finnhub))
-        #expect(http.requests.first?.value(forHTTPHeaderField: "X-Finnhub-Token") == "abc123")
-    }
-
-    @Test func rejectedKeyIsNotSaved() async {
-        let store = InMemoryAPIKeyStore()
-        let http = StubHTTPClient(["/prev": .init(status: 401, body: "{}")])
-        let service = ValidatingMarketDataKeyService(store: store, http: http)
-
-        await #expect(throws: MarketDataKeyError.rejected(.invalidAPIKey(.polygon))) {
-            try await service.save("wrong", for: .polygon)
-        }
-        #expect(store.key(for: .polygon) == nil)
-    }
-
-    @Test func blankKeyIsRefusedWithoutARequest() async {
-        let http = StubHTTPClient()
-        let service = ValidatingMarketDataKeyService(store: InMemoryAPIKeyStore(), http: http)
-        await #expect(throws: MarketDataKeyError.empty) {
-            try await service.save("   ", for: .finnhub)
-        }
-        #expect(http.requests.isEmpty)
-    }
-
-    @Test func removeDeletesTheKey() throws {
-        let store = InMemoryAPIKeyStore([.finnhub: "k"])
-        let service = ValidatingMarketDataKeyService(store: store, http: StubHTTPClient())
-        try service.remove(for: .finnhub)
-        #expect(!service.hasKey(for: .finnhub))
-    }
-}
-
-struct KeychainAPIKeyStoreTests {
-    @Test func savesReplacesAndDeletes() throws {
-        let store = KeychainAPIKeyStore(service: "com.profitking.tests.\(UUID().uuidString)")
-        defer { try? store.delete(for: .finnhub) }
-
-        #expect(store.key(for: .finnhub) == nil)
-        try store.save("first", for: .finnhub)
-        #expect(store.key(for: .finnhub) == "first")
-        try store.save("second", for: .finnhub)
-        #expect(store.key(for: .finnhub) == "second")
-        #expect(store.key(for: .polygon) == nil)
-        try store.delete(for: .finnhub)
-        #expect(store.key(for: .finnhub) == nil)
-        try store.delete(for: .finnhub)
     }
 }

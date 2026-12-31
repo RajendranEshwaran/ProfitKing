@@ -24,25 +24,6 @@ struct SettingsView: View {
 
             GlassRowGroup("Market data") {
                 InfoRow("Prices", subtitle: viewModel.pricesSubtitle, value: viewModel.providerName)
-                ForEach(MarketDataProvider.allCases, id: \.self) { provider in
-                    InfoRow(
-                        LocalizedStringKey(provider.displayName),
-                        subtitle: viewModel.keyPurpose(for: provider),
-                        value: viewModel.keyStatusText(for: provider),
-                        valueColor: viewModel.savedKeys.contains(provider)
-                            ? DesignTokens.Colors.gain : DesignTokens.Colors.textSecondary
-                    ) {
-                        viewModel.editKey(for: provider)
-                    }
-                    .accessibilityHint("Enter or replace your API key")
-                    .contextMenu {
-                        if viewModel.savedKeys.contains(provider) {
-                            Button("Remove key", systemImage: "trash", role: .destructive) {
-                                viewModel.removeKey(for: provider)
-                            }
-                        }
-                    }
-                }
             }
 
             GlassRowGroup("Storage") {
@@ -94,13 +75,6 @@ struct SettingsView: View {
                 viewModel.setQuietHours(enabled: enabled, startMinutes: start, endMinutes: end)
             }
             .presentationDetents([.medium, .large])
-        }
-        .sheet(item: Binding(
-            get: { viewModel.editingKeyFor },
-            set: { if $0 == nil { viewModel.cancelKeyEdit() } }
-        )) { provider in
-            APIKeyEditor(viewModel: viewModel, provider: provider)
-                .presentationDetents([.medium, .large])
         }
         .confirmationDialog("Delete all alert history?", isPresented: $isConfirmingClear, titleVisibility: .visible) {
             Button("Clear history", role: .destructive) { viewModel.clearHistory() }
@@ -191,7 +165,7 @@ private func previewSettings() -> some View {
         SettingsView(viewModel: SettingsViewModel(
             preferencesStore: store, activityStore: store, notifications: PreviewNotificationService(),
             authService: PreviewAuthService(), marketData: SampleMarketDataService(),
-            keyService: PreviewMarketDataKeyService(), accountEmail: "you@example.com",
+            accountEmail: "you@example.com",
             onEvent: { _ in }
         ))
     }

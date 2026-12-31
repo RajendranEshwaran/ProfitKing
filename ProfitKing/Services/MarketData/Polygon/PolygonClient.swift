@@ -48,11 +48,6 @@ actor PolygonClient {
         return points
     }
 
-    /// Checks the key with one cheap request. Throws `.invalidAPIKey` if Polygon rejects it.
-    func validateKey() async throws(MarketDataError) {
-        _ = try await get("v2/aggs/ticker/AAPL/prev", [:])
-    }
-
     // MARK: Helpers
 
     private func get(_ path: String, _ query: [String: String]) async throws(MarketDataError) -> RawAggregates {

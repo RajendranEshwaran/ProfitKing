@@ -5,11 +5,15 @@ import Security
 nonisolated enum APIKeyStoreError: Error, Equatable, Sendable {
     /// The Keychain returned this `OSStatus`.
     case keychain(OSStatus)
+    /// The key couldn't be encrypted.
+    case encryptionFailed
+    /// The stored data was changed, or was encrypted with a different key.
+    case decryptionFailed
 }
 
-/// Where the user's market-data API keys are kept.
+/// Where the app's market-data API keys are kept.
 nonisolated protocol APIKeyStore: Sendable {
-    /// The saved key, or nil if there is none.
+    /// The saved key, or nil if there is none or it can't be read.
     func key(for provider: MarketDataProvider) -> String?
     /// Saves or replaces the key.
     func save(_ key: String, for provider: MarketDataProvider) throws(APIKeyStoreError)
@@ -17,56 +21,33 @@ nonisolated protocol APIKeyStore: Sendable {
     func delete(for provider: MarketDataProvider) throws(APIKeyStoreError)
 }
 
-/// Keeps API keys in the iOS Keychain.
-///
-/// Keys are readable only after the first unlock since boot and never leave this device:
-/// they aren't synced to iCloud Keychain or restored to another phone from a backup.
+/// Keeps API keys in the iOS Keychain, encrypted. A key is decrypted each time it is read.
 nonisolated struct KeychainAPIKeyStore: APIKeyStore {
-    private let service: String
+    private let items: KeychainItems
+    private let cipher: any SecretCipher
 
-    /// - Parameter service: Keychain service name. Tests pass their own so they don't touch real keys.
-    init(service: String = "com.profitking.market-data-keys") {
-        self.service = service
+    /// - Parameters:
+    ///   - service: Keychain service name. Tests pass their own so they don't touch real keys.
+    ///   - cipher: Encrypts keys before they are stored. Defaults to `DeviceBoundCipher`.
+    init(service: String = "com.profitking.market-data-keys", cipher: (any SecretCipher)? = nil) {
+        items = KeychainItems(service: service)
+        self.cipher = cipher ?? DeviceBoundCipher(service: "\(service).encryption")
     }
 
     func key(for provider: MarketDataProvider) -> String? {
-        var query = baseQuery(for: provider)
-        query[kSecReturnData as String] = true
-        query[kSecMatchLimit as String] = kSecMatchLimitOne
-        var result: CFTypeRef?
-        guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess,
-              let data = result as? Data,
+        guard let encrypted = try? items.data(for: provider.rawValue),
+              let data = try? cipher.decrypt(encrypted, context: provider.rawValue),
               let key = String(data: data, encoding: .utf8),
               !key.isEmpty else { return nil }
         return key
     }
 
     func save(_ key: String, for provider: MarketDataProvider) throws(APIKeyStoreError) {
-        let data = Data(key.utf8)
-        let attributes: [String: Any] = [
-            kSecValueData as String: data,
-            kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly,
-        ]
-        let updateStatus = SecItemUpdate(baseQuery(for: provider) as CFDictionary, attributes as CFDictionary)
-        if updateStatus == errSecSuccess { return }
-        guard updateStatus == errSecItemNotFound else { throw .keychain(updateStatus) }
-
-        var item = baseQuery(for: provider)
-        item.merge(attributes) { _, new in new }
-        let addStatus = SecItemAdd(item as CFDictionary, nil)
-        guard addStatus == errSecSuccess else { throw .keychain(addStatus) }
+        let encrypted = try cipher.encrypt(Data(key.utf8), context: provider.rawValue)
+        try items.save(encrypted, for: provider.rawValue)
     }
 
     func delete(for provider: MarketDataProvider) throws(APIKeyStoreError) {
-        let status = SecItemDelete(baseQuery(for: provider) as CFDictionary)
-        guard status == errSecSuccess || status == errSecItemNotFound else { throw .keychain(status) }
-    }
-
-    private func baseQuery(for provider: MarketDataProvider) -> [String: Any] {
-        [
-            kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: service,
-            kSecAttrAccount as String: provider.rawValue,
-        ]
+        try items.delete(provider.rawValue)
     }
 }

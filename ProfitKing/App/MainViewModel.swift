@@ -70,7 +70,7 @@ final class MainViewModel {
         settings = SettingsViewModel(
             preferencesStore: store, activityStore: store,
             notifications: dependencies.notifications, authService: dependencies.authService,
-            marketData: market, keyService: dependencies.keyService, accountEmail: session.email,
+            marketData: market, accountEmail: session.email,
             onEvent: { event in
                 switch event {
                 case .signedOut: onSignOut()
