@@ -110,10 +110,7 @@ final class SearchViewModel {
         } catch {
             guard text == trimmedQuery else { return }
             results = []
-            errorMessage = switch error {
-            case .networkUnavailable: String(localized: "You're offline. Check your connection and try again.")
-            case .unknownSymbol: String(localized: "No match for \(text).")
-            }
+            errorMessage = error.userMessage
         }
         isSearching = false
     }

@@ -16,7 +16,6 @@ final class SettingsViewModel {
     private(set) var errorMessage: String?
     private(set) var confirmationMessage: String?
 
-    let providerName: String
     let accountEmail: String
     let appVersion: String
 
@@ -24,6 +23,7 @@ final class SettingsViewModel {
     private let activityStore: any ActivityStore
     private let notifications: any NotificationService
     private let authService: any AuthService
+    private let marketData: any MarketDataService
     private let onEvent: (SettingsEvent) -> Void
 
     init(
@@ -31,7 +31,7 @@ final class SettingsViewModel {
         activityStore: any ActivityStore,
         notifications: any NotificationService,
         authService: any AuthService,
-        providerName: String,
+        marketData: any MarketDataService,
         accountEmail: String,
         appVersion: String = SettingsViewModel.bundleVersion,
         onEvent: @escaping (SettingsEvent) -> Void
@@ -40,7 +40,7 @@ final class SettingsViewModel {
         self.activityStore = activityStore
         self.notifications = notifications
         self.authService = authService
-        self.providerName = providerName
+        self.marketData = marketData
         self.accountEmail = accountEmail
         self.appVersion = appVersion
         self.onEvent = onEvent
@@ -55,6 +55,17 @@ final class SettingsViewModel {
     }
 
     // MARK: Display
+
+    /// "Finnhub · Polygon", or "Sample data" when the build has no Finnhub key.
+    var providerName: String { marketData.providerName }
+
+    var isLive: Bool { marketData.isLive }
+
+    var pricesSubtitle: String {
+        isLive
+            ? String(localized: "Live market prices")
+            : String(localized: "Example prices, not real quotes")
+    }
 
     var notificationStatusText: String {
         switch notificationStatus {

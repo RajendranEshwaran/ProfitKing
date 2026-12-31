@@ -9,6 +9,8 @@ final class LiveQuotes {
     private(set) var quotes: [String: Quote] = [:]
     /// True after the first load finished, even if it returned nothing.
     private(set) var hasLoaded = false
+    /// Why the last load failed (a rejected key, rate limit, offline), or nil if it worked.
+    private(set) var errorMessage: String?
 
     private let marketData: any MarketDataService
 
@@ -22,10 +24,13 @@ final class LiveQuotes {
             hasLoaded = true
             return
         }
-        if let loaded = try? await marketData.quotes(for: symbols) {
-            for quote in loaded {
+        do {
+            for quote in try await marketData.quotes(for: symbols) {
                 quotes[quote.symbol] = quote
             }
+            errorMessage = nil
+        } catch {
+            errorMessage = error.userMessage
         }
         hasLoaded = true
     }

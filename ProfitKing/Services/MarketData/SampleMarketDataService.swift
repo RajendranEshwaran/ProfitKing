@@ -6,6 +6,7 @@ import Foundation
 ///   Replace with the Finnhub and Polygon actors once API access is set up.
 actor SampleMarketDataService: MarketDataService {
     nonisolated let providerName = String(localized: "Sample data")
+    nonisolated let isLive = false
 
     private nonisolated struct Listing {
         let symbol: String

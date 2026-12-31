@@ -132,6 +132,15 @@ struct MyStocksCardView: View {
                 }
             } else {
                 VStack(spacing: 0) {
+                    if let message = viewModel.live.errorMessage {
+                        Label(message, systemImage: "exclamationmark.triangle.fill")
+                            .font(DesignTokens.Typography.caption)
+                            .foregroundStyle(DesignTokens.Colors.loss)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .padding(.horizontal, DesignTokens.Spacing.l)
+                            .padding(.vertical, DesignTokens.Spacing.s)
+                    }
                     ForEach(viewModel.sortedEntries) { entry in
                         Button {
                             viewModel.select(entry.symbol)

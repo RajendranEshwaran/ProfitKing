@@ -7,9 +7,13 @@ DERIVED     := build/DerivedData
 BUNDLE_ID   := Rajendran-Eshwaran.ProfitKing
 APP         := $(DERIVED)/Build/Products/Debug-iphonesimulator/ProfitKing.app
 
+# Ad-hoc "Sign to Run Locally": no certificate or team needed (works on CI), and unlike
+# CODE_SIGNING_ALLOWED=NO it keeps Keychain access, which the app needs for API keys.
+SIGNING     := CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM=
+
 XCODEBUILD  := xcodebuild -project $(PROJECT) -scheme $(SCHEME) \
                -destination '$(DESTINATION)' -derivedDataPath $(DERIVED) \
-               CODE_SIGNING_ALLOWED=NO
+               $(SIGNING)
 # Pipe through xcbeautify when it is installed; plain output otherwise.
 PRETTY      := $(shell command -v xcbeautify >/dev/null 2>&1 && echo "| xcbeautify" || echo "")
 

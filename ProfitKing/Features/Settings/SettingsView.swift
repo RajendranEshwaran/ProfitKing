@@ -23,14 +23,7 @@ struct SettingsView: View {
             }
 
             GlassRowGroup("Market data") {
-                InfoRow("Prices", subtitle: String(localized: "Development stand-in, not live market data"),
-                        value: viewModel.providerName)
-                HStack {
-                    StatusLabel(String(localized: "Connected"), isActive: true)
-                    Spacer()
-                }
-                .padding(.horizontal, DesignTokens.Spacing.l)
-                .frame(minHeight: DesignTokens.Size.minTapTarget)
+                InfoRow("Prices", subtitle: viewModel.pricesSubtitle, value: viewModel.providerName)
             }
 
             GlassRowGroup("Storage") {
@@ -171,7 +164,8 @@ private func previewSettings() -> some View {
     return NavigationStack {
         SettingsView(viewModel: SettingsViewModel(
             preferencesStore: store, activityStore: store, notifications: PreviewNotificationService(),
-            authService: PreviewAuthService(), providerName: "Sample data", accountEmail: "you@example.com",
+            authService: PreviewAuthService(), marketData: SampleMarketDataService(),
+            accountEmail: "you@example.com",
             onEvent: { _ in }
         ))
     }

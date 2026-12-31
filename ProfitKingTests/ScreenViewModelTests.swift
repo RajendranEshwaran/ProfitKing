@@ -345,7 +345,8 @@ struct SettingsViewModelTests {
         let recorder = EventRecorder<SettingsEvent>()
         let viewModel = SettingsViewModel(
             preferencesStore: store, activityStore: store, notifications: notifications, authService: auth,
-            providerName: "Mock", accountEmail: "ada@example.com", appVersion: "1.0 (1)",
+            marketData: MockMarketDataService(),
+            accountEmail: "ada@example.com", appVersion: "1.0 (1)",
             onEvent: { recorder.record($0) }
         )
         return (viewModel, store, auth, notifications, recorder)
@@ -515,11 +516,12 @@ struct DashboardCardViewModelTests {
     }
 
     @Test func marketStatusText() {
-        let open = MarketStatusCardViewModel(providerName: "Mock", now: { Fixtures.newYork(hour: 11) })
+        let open = MarketStatusCardViewModel(marketData: MockMarketDataService(), now: { Fixtures.newYork(hour: 11) })
         #expect(open.status.isOpen)
         #expect(open.statusText.hasPrefix("Market open"))
 
-        let closed = MarketStatusCardViewModel(providerName: "Mock", now: { Fixtures.newYork(hour: 20) })
+        let closed = MarketStatusCardViewModel(marketData: MockMarketDataService(), now: { Fixtures.newYork(hour: 20) })
         #expect(closed.statusText.hasPrefix("Market closed"))
+        #expect(closed.sourceText == "Sample data")
     }
 }
