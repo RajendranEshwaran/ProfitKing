@@ -49,6 +49,10 @@ nonisolated protocol MarketDataService: Sendable {
     /// Symbols whose ticker or company name matches `query`.
     func search(_ query: String) async throws(MarketDataError) -> [SymbolMatch]
 
+    /// The moment just before the stock's next earnings report, or nil if none is scheduled.
+    /// That is the market close for a report after hours, and the start of the day otherwise.
+    func nextEarnings(for symbol: String) async throws(MarketDataError) -> Date?
+
     /// Live prices for `symbols` until the stream's consumer stops listening.
     func priceStream(for symbols: [String]) -> AsyncStream<PriceTick>
 }

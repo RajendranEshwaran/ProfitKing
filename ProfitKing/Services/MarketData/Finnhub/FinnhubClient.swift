@@ -89,6 +89,27 @@ actor FinnhubClient {
             .map { SymbolMatch(symbol: $0.symbol, name: Self.titleCase($0.description), exchange: "US") }
     }
 
+    // MARK: Earnings
+
+    /// The moment just before the next earnings report in the coming four months, or nil.
+    func nextEarnings(for symbol: String) async throws(MarketDataError) -> Date? {
+        let calendar = MarketCalendar()
+        let today = now()
+        let raw = try await get("calendar/earnings", [
+            "symbol": symbol,
+            "from": calendar.dayText(today),
+            "to": calendar.dayText(today.addingTimeInterval(120 * 86_400)),
+        ], as: RawEarnings.self)
+        return (raw.earningsCalendar ?? [])
+            .filter { $0.symbol == symbol }
+            .compactMap { report in
+                // "amc" means after market close. Other times count from the start of the day.
+                calendar.startOfDay(report.date).map { report.hour == "amc" ? calendar.close(on: $0) : $0 }
+            }
+            .filter { $0 > today }
+            .min()
+    }
+
     // MARK: Helpers
 
     private func get<Response: Decodable>(
@@ -140,6 +161,15 @@ actor FinnhubClient {
             enum CodingKeys: String, CodingKey { case yearHigh = "52WeekHigh" }
         }
         let metric: Metric?
+    }
+
+    private nonisolated struct RawEarnings: Decodable {
+        struct Report: Decodable {
+            let symbol: String
+            let date: String
+            let hour: String?
+        }
+        let earningsCalendar: [Report]?
     }
 
     private nonisolated struct RawSearch: Decodable {

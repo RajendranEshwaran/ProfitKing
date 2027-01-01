@@ -44,7 +44,7 @@ final class StockDetailViewModel {
 
     /// The alert drawn on the chart: the first enabled price alert.
     var chartAlert: PriceAlert? {
-        alerts.first { $0.isEnabled && $0.condition != .percentMove }
+        alerts.first { $0.isEnabled && !$0.condition.isPercent }
     }
 
     var chartAlertLabel: String? {

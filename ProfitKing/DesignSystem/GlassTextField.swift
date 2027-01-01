@@ -16,6 +16,7 @@ struct GlassTextField: View {
     @Binding private var text: String
     private let kind: Kind
     private let contentType: UITextContentType?
+    private let showsLabel: Bool
     @State private var isRevealed = false
 
     /// - Parameters:
@@ -24,13 +25,16 @@ struct GlassTextField: View {
     ///   - prompt: Placeholder shown while the field is empty. Shown as plain text, so an email address stays grey instead of becoming a link.
     ///   - kind: Controls keyboard, autocorrection and secure entry.
     ///   - contentType: AutoFill hint. Defaults to one that fits `kind`.
+    ///   - showsLabel: Pass false when a heading already names the field. VoiceOver still reads the label.
     init(
         _ label: LocalizedStringKey,
         text: Binding<String>,
         prompt: LocalizedStringResource,
         kind: Kind = .text,
-        contentType: UITextContentType? = nil
+        contentType: UITextContentType? = nil,
+        showsLabel: Bool = true
     ) {
+        self.showsLabel = showsLabel
         self.label = label
         self._text = text
         self.prompt = prompt
@@ -40,10 +44,12 @@ struct GlassTextField: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: DesignTokens.Spacing.xs) {
-            Text(label)
-                .font(DesignTokens.Typography.fieldLabel)
-                .foregroundStyle(DesignTokens.Colors.textSecondary)
-                .accessibilityHidden(true)
+            if showsLabel {
+                Text(label)
+                    .font(DesignTokens.Typography.fieldLabel)
+                    .foregroundStyle(DesignTokens.Colors.textSecondary)
+                    .accessibilityHidden(true)
+            }
 
             HStack(spacing: 0) {
                 field

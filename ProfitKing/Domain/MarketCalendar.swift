@@ -32,6 +32,23 @@ nonisolated struct MarketCalendar: Sendable {
         calendar.isDate(first, inSameDayAs: second)
     }
 
+    /// Midnight Eastern at the start of a day written as "2027-02-23", or nil if it isn't a date.
+    func startOfDay(_ text: String) -> Date? {
+        let parts = text.split(separator: "-").compactMap { Int($0) }
+        guard parts.count == 3 else { return nil }
+        return calendar.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2]))
+    }
+
+    /// The day of `date` in Eastern time, as "2027-02-23".
+    func dayText(_ date: Date) -> String {
+        date.formatted(Date.ISO8601FormatStyle(timeZone: calendar.timeZone).year().month().day())
+    }
+
+    /// The day of `date` in Eastern time, as "Feb 23".
+    func shortDay(_ date: Date) -> String {
+        date.formatted(Date.FormatStyle(timeZone: calendar.timeZone).month(.abbreviated).day())
+    }
+
     private func isTradingDay(_ date: Date) -> Bool {
         !calendar.isDateInWeekend(date)
     }
@@ -46,7 +63,8 @@ nonisolated struct MarketCalendar: Sendable {
         return calendar.date(byAdding: .minute, value: minutes, to: start) ?? date
     }
 
-    private func close(on date: Date) -> Date {
+    /// 4:00 PM Eastern on the day of `date`.
+    func close(on date: Date) -> Date {
         time(closeMinutes, on: date)
     }
 

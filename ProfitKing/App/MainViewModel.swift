@@ -60,6 +60,7 @@ final class MainViewModel {
         )
         alerts = AlertsViewModel(
             alertStore: store, watchlistStore: store, marketData: market,
+            interpreter: dependencies.alertInterpreter,
             onOpenStock: { owner.main?.showStock($0, from: .alerts) },
             onAddTicker: { owner.main?.showAddTicker() }
         )

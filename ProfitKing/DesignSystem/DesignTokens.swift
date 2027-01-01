@@ -108,6 +108,12 @@ enum DesignTokens {
         static let dashboardColumnMin: CGFloat = 340
     }
 
+    enum Opacity {
+        /// Accent fill and border of a panel inside a card.
+        static let panelFill: Double = 0.6
+        static let panelBorder: Double = 0.3
+    }
+
     enum Border {
         static let hairline: CGFloat = 1
     }

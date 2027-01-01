@@ -245,7 +245,7 @@ struct AlertsViewModelTests {
         let market = MockMarketDataService(quotes: [Fixtures.quote("NVDA", price: 144, previousClose: 140)])
         let opened = EventRecorder<String>()
         let viewModel = AlertsViewModel(alertStore: store, watchlistStore: store, marketData: market,
-                                        onOpenStock: { opened.record($0) }, onAddTicker: { opened.record("+") })
+                                        interpreter: MockAlertInterpreter(), onOpenStock: { opened.record($0) }, onAddTicker: { opened.record("+") })
         return (viewModel, store, opened)
     }
 
@@ -294,7 +294,7 @@ struct AlertsViewModelTests {
         let store = try SwiftDataStore.inMemory()
         let opened = EventRecorder<String>()
         let viewModel = AlertsViewModel(alertStore: store, watchlistStore: store, marketData: MockMarketDataService(),
-                                        onOpenStock: { opened.record($0) }, onAddTicker: { opened.record("+") })
+                                        interpreter: MockAlertInterpreter(), onOpenStock: { opened.record($0) }, onAddTicker: { opened.record("+") })
         viewModel.reload()
         viewModel.newAlertTapped()
         #expect(opened.events == ["+"])

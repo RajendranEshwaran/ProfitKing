@@ -6,17 +6,24 @@ import Foundation
 /// `PROFITKING_DEMO=1` uses an in-memory store filled with sample data and signs in.
 /// `PROFITKING_TAB=alerts|activity|settings` picks the first tab.
 /// `PROFITKING_SCREEN=signup|onboarding|search|stock` opens that screen instead.
+/// `PROFITKING_DESCRIBE=<sentence>` submits it in the Alerts tab's Describe an alert card.
+/// `PROFITKING_AI=sample` replaces the on-device model with one fixed answer, for simulators that can't run it.
 /// Launch with `SIMCTL_CHILD_PROFITKING_DEMO=1 xcrun simctl launch …`. Not compiled into release builds.
 @MainActor
 struct DemoLaunch {
     let isEnabled: Bool
+    /// Use `PreviewAlertInterpreter` instead of the on-device model.
+    let usesSampleInterpreter: Bool
     private let tab: String?
     private let screen: String?
+    private let sentence: String?
 
     init(environment: [String: String]) {
         isEnabled = environment["PROFITKING_DEMO"] == "1"
+        usesSampleInterpreter = environment["PROFITKING_AI"] == "sample"
         tab = environment["PROFITKING_TAB"]
         screen = environment["PROFITKING_SCREEN"]
+        sentence = environment["PROFITKING_DESCRIBE"]
     }
 
     /// The demo store should start with onboarding unfinished.
@@ -46,6 +53,9 @@ struct DemoLaunch {
         case "search": main.showAddTicker()
         case "stock": main.showStock("NVDA", from: main.selectedTab)
         default: break
+        }
+        if let sentence {
+            Task { await main.alerts.describe.useSuggestion(sentence) }
         }
     }
 }

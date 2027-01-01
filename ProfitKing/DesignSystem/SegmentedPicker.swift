@@ -67,12 +67,12 @@ struct SegmentedPicker<Option: Hashable>: View {
 #if DEBUG
 private struct SegmentedPickerPreview: View {
     @State private var range = ChartRange.day
-    @State private var condition = AlertCondition.above
+    @State private var condition = AlertEditorViewModel.Kind.above
 
     var body: some View {
         PreviewSurface {
             SegmentedPicker("Chart range", options: ChartRange.allCases, selection: $range) { $0.label }
-            SegmentedPicker("Condition", options: AlertCondition.allCases, selection: $condition) { $0.pickerLabel }
+            SegmentedPicker("Condition", options: AlertEditorViewModel.Kind.allCases, selection: $condition) { $0.label }
         }
     }
 }

@@ -60,6 +60,7 @@ private func previewMain() -> MainView {
             authService: PreviewAuthService(),
             store: PreviewData.store(),
             marketData: SampleMarketDataService(),
+            alertInterpreter: PreviewAlertInterpreter(),
             notifications: PreviewNotificationService()
         ),
         onSignOut: {}

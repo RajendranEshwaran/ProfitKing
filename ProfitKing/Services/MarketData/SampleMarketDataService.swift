@@ -93,6 +93,11 @@ actor SampleMarketDataService: MarketDataService {
             .map { SymbolMatch(symbol: $0.symbol, name: $0.name, exchange: $0.exchange) }
     }
 
+    /// A made-up report four weeks from now, after the close.
+    func nextEarnings(for symbol: String) async throws(MarketDataError) -> Date? {
+        MarketCalendar().close(on: .now.addingTimeInterval(28 * 86_400))
+    }
+
     nonisolated func priceStream(for symbols: [String]) -> AsyncStream<PriceTick> {
         AsyncStream { continuation in
             let task = Task { [weak self, tickInterval] in

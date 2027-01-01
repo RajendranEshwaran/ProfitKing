@@ -12,8 +12,13 @@ struct AlertEditorView: View {
                     stockHeader
 
                     section("Condition") {
-                        SegmentedPicker("Condition", options: AlertCondition.allCases, selection: $viewModel.condition) {
-                            $0.pickerLabel
+                        SegmentedPicker("Condition", options: AlertEditorViewModel.Kind.allCases, selection: $viewModel.kind) {
+                            $0.label
+                        }
+                        if viewModel.kind == .percent {
+                            SegmentedPicker("Direction", options: AlertEditorViewModel.Direction.allCases, selection: $viewModel.direction) {
+                                $0.label
+                            }
                         }
                     }
 
@@ -38,6 +43,10 @@ struct AlertEditorView: View {
                                   isOn: $viewModel.marketHoursOnly)
                         ToggleRow("Time-sensitive", subtitle: String(localized: "Breaks through Focus modes"),
                                   isOn: $viewModel.criticalSound)
+                        if let day = viewModel.endDayText {
+                            ToggleRow("Stop at earnings", subtitle: String(localized: "Turns off at the \(day) report"),
+                                      isOn: $viewModel.stopsAtEndDate)
+                        }
                     }
 
                     if let message = viewModel.errorMessage {

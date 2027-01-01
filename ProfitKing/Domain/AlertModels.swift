@@ -8,6 +8,30 @@ nonisolated enum AlertCondition: String, CaseIterable, Codable, Sendable {
     case below
     /// Price moved at least this many percent, up or down, from the previous close.
     case percentMove
+    /// Price rose at least this many percent from the previous close.
+    case percentRise
+    /// Price fell at least this many percent from the previous close.
+    case percentDrop
+
+    /// Whether the alert's value is a percent rather than a price.
+    var isPercent: Bool {
+        switch self {
+        case .above, .below: false
+        case .percentMove, .percentRise, .percentDrop: true
+        }
+    }
+}
+
+nonisolated extension AlertCondition {
+    /// How many percent of `change` count toward a percent condition: its size for a move
+    /// either way, and only the matching direction for a rise or a drop.
+    func progress(ofChange change: Double) -> Double {
+        switch self {
+        case .percentRise: change
+        case .percentDrop: -change
+        case .above, .below, .percentMove: abs(change)
+        }
+    }
 }
 
 /// How often an alert may fire.
@@ -25,7 +49,7 @@ nonisolated struct PriceAlert: Equatable, Sendable, Identifiable {
     let id: UUID
     var symbol: String
     var condition: AlertCondition
-    /// Target price in dollars, or move size in percent for `.percentMove`.
+    /// Target price in dollars, or move size in percent for the percent conditions.
     var value: Double
     var repeatRule: AlertRepeat
     var marketHoursOnly: Bool
@@ -33,6 +57,8 @@ nonisolated struct PriceAlert: Equatable, Sendable, Identifiable {
     var isEnabled: Bool
     let createdAt: Date
     var lastTriggeredAt: Date?
+    /// When the alert stops, such as the next earnings report. Nil means it runs until turned off.
+    var activeUntil: Date?
 
     init(
         id: UUID = UUID(),
@@ -44,7 +70,8 @@ nonisolated struct PriceAlert: Equatable, Sendable, Identifiable {
         criticalSound: Bool = false,
         isEnabled: Bool = true,
         createdAt: Date = .now,
-        lastTriggeredAt: Date? = nil
+        lastTriggeredAt: Date? = nil,
+        activeUntil: Date? = nil
     ) {
         self.id = id
         self.symbol = symbol
@@ -56,6 +83,12 @@ nonisolated struct PriceAlert: Equatable, Sendable, Identifiable {
         self.isEnabled = isEnabled
         self.createdAt = createdAt
         self.lastTriggeredAt = lastTriggeredAt
+        self.activeUntil = activeUntil
+    }
+
+    /// Whether `activeUntil` has passed.
+    func hasEnded(at date: Date) -> Bool {
+        activeUntil.map { date >= $0 } ?? false
     }
 
     /// How far the price is from triggering, in percent of the current price. Zero once met.
@@ -66,10 +99,10 @@ nonisolated struct PriceAlert: Equatable, Sendable, Identifiable {
             return max(0, (value - price) / price * 100)
         case .below:
             return max(0, (price - value) / price * 100)
-        case .percentMove:
+        case .percentMove, .percentRise, .percentDrop:
             guard previousClose > 0 else { return 0 }
-            let moved = abs(price - previousClose) / previousClose * 100
-            return max(0, value - moved)
+            let change = (price - previousClose) / previousClose * 100
+            return max(0, value - condition.progress(ofChange: change))
         }
     }
 }

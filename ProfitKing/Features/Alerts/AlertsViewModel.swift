@@ -13,6 +13,8 @@ final class AlertsViewModel {
     /// The editor being shown, if any.
     var editor: AlertEditorViewModel?
     let live: LiveQuotes
+    /// The "Describe an alert" card.
+    let describe: DescribeAlertViewModel
 
     private let alertStore: any AlertStore
     private let watchlistStore: any WatchlistStore
@@ -24,6 +26,7 @@ final class AlertsViewModel {
         alertStore: any AlertStore,
         watchlistStore: any WatchlistStore,
         marketData: any MarketDataService,
+        interpreter: any AlertInterpreter,
         onOpenStock: @escaping (String) -> Void,
         onAddTicker: @escaping () -> Void
     ) {
@@ -33,6 +36,14 @@ final class AlertsViewModel {
         self.live = LiveQuotes(marketData: marketData)
         self.onOpenStock = onOpenStock
         self.onAddTicker = onAddTicker
+        // The card calls back through this, since `self` isn't usable until init finishes.
+        let owner = WeakOwner()
+        describe = DescribeAlertViewModel(
+            interpreter: interpreter, marketData: marketData, alertStore: alertStore, watchlistStore: watchlistStore,
+            onAdded: { owner.viewModel?.refresh() },
+            onEdit: { owner.viewModel?.edit($0) }
+        )
+        owner.viewModel = self
     }
 
     /// Changes when the card should reload; the view restarts `run()` on change.
@@ -66,8 +77,17 @@ final class AlertsViewModel {
         return max(0, 1 - distance / 10)
     }
 
+    /// "Once per day · created Dec 2", plus the end date if there is one.
+    func detail(for alert: PriceAlert) -> String {
+        let created = alert.createdAt.formatted(.dateTime.month(.abbreviated).day())
+        var parts = [alert.repeatRule.shortLabel, String(localized: "created \(created)")]
+        if let day = alert.endDayText { parts.append(String(localized: "ends \(day)")) }
+        return parts.joined(separator: " · ")
+    }
+
     func distanceText(for alert: PriceAlert) -> String {
         guard alert.isEnabled else { return String(localized: "Paused") }
+        if alert.hasEnded(at: .now) { return String(localized: "Ended") }
         guard let quote = live.quotes[alert.symbol] else { return "—" }
         let distance = alert.distancePercent(price: quote.price, previousClose: quote.previousClose)
         return distance == 0 ? String(localized: "Met") : String(localized: "\(PriceFormat.unsignedPercent(distance)) away")
@@ -82,11 +102,14 @@ final class AlertsViewModel {
     func reload() {
         alerts = (try? alertStore.alerts()) ?? []
         names = Dictionary(((try? watchlistStore.watchlist()) ?? []).map { ($0.symbol, $0.name) }) { first, _ in first }
+        describe.reload()
     }
 
     func setEnabled(_ enabled: Bool, for alert: PriceAlert) {
         var updated = alert
         updated.isEnabled = enabled
+        // Turning an ended alert back on means it should run again.
+        if enabled && updated.hasEnded(at: .now) { updated.activeUntil = nil }
         do {
             try alertStore.saveAlert(updated)
             if let index = alerts.firstIndex(where: { $0.id == alert.id }) {
@@ -115,6 +138,21 @@ final class AlertsViewModel {
             alertStore: alertStore
         ) { [weak self] _ in
             self?.editor = nil
+            self?.refresh()
+        }
+    }
+
+    /// Opens an understood alert in the editor, as a new alert.
+    private func edit(_ draft: DescribeAlertViewModel.Draft) {
+        editor = AlertEditorViewModel(
+            symbol: draft.alert.symbol,
+            name: draft.name,
+            currentPrice: draft.currentPrice,
+            template: draft.alert,
+            alertStore: alertStore
+        ) { [weak self] outcome in
+            self?.editor = nil
+            if case .saved = outcome { self?.describe.reset() }
             self?.refresh()
         }
     }
@@ -152,4 +190,10 @@ final class AlertsViewModel {
             self?.refresh()
         }
     }
+}
+
+/// Lets the card reach `AlertsViewModel` without keeping it alive.
+@MainActor
+private final class WeakOwner {
+    weak var viewModel: AlertsViewModel?
 }

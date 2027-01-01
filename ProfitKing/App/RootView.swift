@@ -48,6 +48,7 @@ private func previewRoot() -> RootView {
         authService: PreviewAuthService(),
         store: PreviewData.store(),
         marketData: SampleMarketDataService(),
+        alertInterpreter: PreviewAlertInterpreter(),
         notifications: PreviewNotificationService()
     )))
 }

@@ -70,9 +70,9 @@ struct ActivityView: View {
     @ViewBuilder
     private func badge(for event: AlertEvent) -> some View {
         switch event.condition {
-        case .above:
+        case .above, .percentRise:
             IconBadge(systemImage: "arrow.up.right", foreground: DesignTokens.Colors.gain, background: DesignTokens.Colors.gainSoft)
-        case .below:
+        case .below, .percentDrop:
             IconBadge(systemImage: "arrow.down.right", foreground: DesignTokens.Colors.loss, background: DesignTokens.Colors.lossSoft)
         case .percentMove:
             IconBadge(systemImage: "waveform.path.ecg")

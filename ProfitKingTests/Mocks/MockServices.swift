@@ -8,13 +8,16 @@ actor MockMarketDataService: MarketDataService {
     private let quotesBySymbol: [String: Quote]
     private let historyPoints: [PricePoint]
     private let searchResult: Result<[SymbolMatch], MarketDataError>
+    private let earnings: [String: Date]
     private(set) var searchQueries: [String] = []
 
     init(
         quotes: [Quote] = [],
         history: [PricePoint] = [],
-        searchResult: Result<[SymbolMatch], MarketDataError> = .success([])
+        searchResult: Result<[SymbolMatch], MarketDataError> = .success([]),
+        earnings: [String: Date] = [:]
     ) {
+        self.earnings = earnings
         self.quotesBySymbol = Dictionary(quotes.map { ($0.symbol, $0) }) { first, _ in first }
         self.historyPoints = history
         self.searchResult = searchResult
@@ -32,6 +35,8 @@ actor MockMarketDataService: MarketDataService {
         searchQueries.append(query)
         return try searchResult.get()
     }
+
+    func nextEarnings(for symbol: String) async throws(MarketDataError) -> Date? { earnings[symbol] }
 
     /// Finishes at once, so `follow` and `run` return after loading.
     nonisolated func priceStream(for symbols: [String]) -> AsyncStream<PriceTick> {
@@ -62,6 +67,14 @@ actor MockNotificationService: NotificationService {
     func deliver(_ notification: AlertNotification) async {
         delivered.append(notification)
     }
+}
+
+/// An `AlertInterpreter` with a scripted answer.
+struct MockAlertInterpreter: AlertInterpreter {
+    var availability: AlertInterpreterAvailability = .available
+    var result: Result<AlertInterpretation, AlertInterpreterError> = .failure(.notUnderstood)
+
+    func interpret(_ sentence: String) async throws(AlertInterpreterError) -> AlertInterpretation { try result.get() }
 }
 
 /// Builders for test data.

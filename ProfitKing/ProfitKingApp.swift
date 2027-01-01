@@ -30,11 +30,13 @@ struct ProfitKingApp: App {
         APIKeyProvisioner(store: keyStore, infoDictionary: Bundle.main.infoDictionary ?? [:]).provision()
         // Live when the build has a Finnhub key; sample prices otherwise.
         var marketData: any MarketDataService = LiveMarketDataService(keys: keyStore, fallback: SampleMarketDataService())
+        var alertInterpreter: any AlertInterpreter = OnDeviceAlertInterpreter()
         #if DEBUG
         let demo = DemoLaunch(environment: ProcessInfo.processInfo.environment)
         if demo.isEnabled {
             store = PreviewData.store(onboarded: !demo.showsOnboarding)
             marketData = SampleMarketDataService()
+            if demo.usesSampleInterpreter { alertInterpreter = PreviewAlertInterpreter() }
         }
         #endif
 
@@ -43,6 +45,7 @@ struct ProfitKingApp: App {
             authService: DevelopmentAuthService(),
             store: store,
             marketData: marketData,
+            alertInterpreter: alertInterpreter,
             notifications: UserNotificationService()
         )
         let appViewModel = AppViewModel(dependencies: dependencies)

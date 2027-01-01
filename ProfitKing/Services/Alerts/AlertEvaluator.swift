@@ -24,7 +24,7 @@ nonisolated struct AlertEvaluator: Sendable {
         previousClose: Double,
         at date: Date
     ) -> Bool {
-        guard alert.isEnabled else { return false }
+        guard alert.isEnabled, !alert.hasEnded(at: date) else { return false }
         if alert.marketHoursOnly && !market.isOpen(at: date) { return false }
         if alert.repeatRule == .oncePerDay,
            let last = alert.lastTriggeredAt,
@@ -76,9 +76,10 @@ nonisolated struct AlertEvaluator: Sendable {
             return price >= alert.value
         case .below:
             return price <= alert.value
-        case .percentMove:
+        case .percentMove, .percentRise, .percentDrop:
             guard previousClose > 0 else { return false }
-            return abs(price - previousClose) / previousClose * 100 >= alert.value
+            let change = (price - previousClose) / previousClose * 100
+            return alert.condition.progress(ofChange: change) >= alert.value
         }
     }
 }

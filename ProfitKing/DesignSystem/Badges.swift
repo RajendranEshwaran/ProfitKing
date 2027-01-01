@@ -78,6 +78,32 @@ struct StatusLabel: View {
     }
 }
 
+/// A small accent capsule naming a property of a card, as "AI · on-device".
+struct TagLabel: View {
+    private let title: LocalizedStringKey
+    private let systemImage: String
+
+    /// - Parameters:
+    ///   - title: Tag text.
+    ///   - systemImage: SF Symbol shown before it. Decorative only.
+    init(_ title: LocalizedStringKey, systemImage: String) {
+        self.title = title
+        self.systemImage = systemImage
+    }
+
+    var body: some View {
+        HStack(spacing: DesignTokens.Spacing.xxs) {
+            Image(systemName: systemImage).accessibilityHidden(true)
+            Text(title)
+        }
+        .font(DesignTokens.Typography.micro)
+        .foregroundStyle(DesignTokens.Colors.accent)
+        .padding(.horizontal, DesignTokens.Spacing.s)
+        .padding(.vertical, DesignTokens.Spacing.xxs)
+        .background(DesignTokens.Colors.accentSoft, in: Capsule())
+    }
+}
+
 /// A small accent dot marking something unread.
 struct UnreadDot: View {
     var body: some View {
@@ -129,6 +155,7 @@ private struct BadgesPreview: View {
             }
             StatusLabel("Market open · closes 4:00 PM ET", isActive: true)
             StatusLabel("Market closed", isActive: false)
+            TagLabel("AI · on-device", systemImage: "sparkle")
             HStack { ChipButton("AMD") {}; ChipButton("PLTR") {} }
         }
     }

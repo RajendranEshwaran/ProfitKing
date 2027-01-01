@@ -22,6 +22,11 @@ nonisolated enum PriceFormat {
         value.formatted(.number.precision(.fractionLength(fractionDigits))) + "%"
     }
 
+    /// "5%" or "2.5%", without trailing zeros.
+    static func shortPercent(_ value: Double) -> String {
+        value.formatted(.number.precision(.fractionLength(0...2))) + "%"
+    }
+
     /// "214.6M"
     static func volume(_ value: Int) -> String {
         Double(value).formatted(.number.notation(.compactName).precision(.fractionLength(1)))
@@ -33,23 +38,32 @@ nonisolated enum PriceFormat {
 }
 
 nonisolated extension AlertCondition {
-    /// Label for the condition picker.
-    var pickerLabel: String {
-        switch self {
-        case .above: String(localized: "Price above")
-        case .below: String(localized: "Price below")
-        case .percentMove: String(localized: "% move")
-        }
-    }
-
     /// Short description of an alert, as "above $145.00" or "±3% move".
     func summary(value: Double) -> String {
         switch self {
         case .above: String(localized: "above \(PriceFormat.price(value))")
         case .below: String(localized: "below \(PriceFormat.price(value))")
         case .percentMove: String(localized: "±\(PriceFormat.unsignedPercent(value)) move")
+        case .percentRise: String(localized: "up \(PriceFormat.unsignedPercent(value))")
+        case .percentDrop: String(localized: "down \(PriceFormat.unsignedPercent(value))")
         }
     }
+
+    /// The condition as a phrase, as "Drops 5%" or "Goes above $145.00".
+    func phrase(value: Double) -> String {
+        switch self {
+        case .above: String(localized: "Goes above \(PriceFormat.price(value))")
+        case .below: String(localized: "Goes below \(PriceFormat.price(value))")
+        case .percentMove: String(localized: "Moves \(PriceFormat.shortPercent(value)) up or down")
+        case .percentRise: String(localized: "Rises \(PriceFormat.shortPercent(value))")
+        case .percentDrop: String(localized: "Drops \(PriceFormat.shortPercent(value))")
+        }
+    }
+}
+
+nonisolated extension PriceAlert {
+    /// The day the alert ends in Eastern time, as "Feb 23", or nil if it has no end.
+    var endDayText: String? { activeUntil.map(MarketCalendar().shortDay) }
 }
 
 nonisolated extension AlertRepeat {
@@ -80,7 +94,7 @@ nonisolated extension AlertEvent {
             String(localized: "\(symbol) crossed \(PriceFormat.price(threshold))")
         case .below:
             String(localized: "\(symbol) fell below \(PriceFormat.price(threshold))")
-        case .percentMove:
+        case .percentMove, .percentRise, .percentDrop:
             String(localized: "\(symbol) moved \(PriceFormat.percent(movePercent ?? 0, fractionDigits: 1))")
         }
     }
@@ -92,7 +106,7 @@ nonisolated extension AlertEvent {
             String(localized: "Price above · hit \(PriceFormat.price(triggerPrice))")
         case .below:
             String(localized: "Price below · hit \(PriceFormat.price(triggerPrice))")
-        case .percentMove:
+        case .percentMove, .percentRise, .percentDrop:
             String(localized: "% move · from \(PriceFormat.price(referencePrice ?? 0)) close")
         }
     }

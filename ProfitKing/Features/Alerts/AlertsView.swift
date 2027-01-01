@@ -6,7 +6,7 @@ struct AlertsView: View {
 
     var body: some View {
         ScreenScaffold("Alerts", trailing: {
-            IconButton(systemImage: "plus", accessibilityLabel: "New alert") { viewModel.newAlertTapped() }
+            IconButton(systemImage: "plus", accessibilityLabel: "New alert", style: .glass) { viewModel.newAlertTapped() }
         }) {
             Text(viewModel.summary)
                 .font(DesignTokens.Typography.rowDetail)
@@ -18,6 +18,10 @@ struct AlertsView: View {
                     .foregroundStyle(DesignTokens.Colors.loss)
             }
 
+            if viewModel.describe.isVisible {
+                DescribeAlertCard(viewModel: viewModel.describe)
+            }
+
             if viewModel.alerts.isEmpty {
                 GlassCard {
                     EmptyStateView(systemImage: "bell", title: "No alerts yet",
@@ -25,10 +29,8 @@ struct AlertsView: View {
                                    actionTitle: "Add ticker") { viewModel.addTapped() }
                 }
             } else {
-                GlassRowGroup {
-                    ForEach(viewModel.alerts) { alert in
-                        row(alert)
-                    }
+                ForEach(viewModel.alerts) { alert in
+                    GlassCard { row(alert) }
                 }
             }
         }
@@ -50,11 +52,10 @@ struct AlertsView: View {
                     viewModel.edit(alert)
                 } label: {
                     VStack(alignment: .leading, spacing: DesignTokens.Spacing.xxs / 2) {
-                        Text("\(alert.symbol) \(alert.condition.summary(value: alert.value))")
-                            .font(DesignTokens.Typography.rowTitle)
-                            .foregroundStyle(alert.isEnabled ? DesignTokens.Colors.textPrimary : DesignTokens.Colors.textSecondary)
-                        Text([viewModel.name(for: alert.symbol), alert.repeatRule.shortLabel]
-                            .filter { !$0.isEmpty }.joined(separator: " · "))
+                        Text("\(Text(alert.symbol).font(DesignTokens.Typography.sectionTitle).foregroundStyle(alert.isEnabled ? DesignTokens.Colors.textPrimary : DesignTokens.Colors.textSecondary)) \(alert.condition.summary(value: alert.value))")
+                            .font(DesignTokens.Typography.body)
+                            .foregroundStyle(DesignTokens.Colors.textSecondary)
+                        Text(viewModel.detail(for: alert))
                             .font(DesignTokens.Typography.rowDetail)
                             .foregroundStyle(DesignTokens.Colors.textSecondary)
                     }
@@ -77,14 +78,13 @@ struct AlertsView: View {
                 MeterBar(fraction: viewModel.proximity(for: alert),
                          tint: alert.isEnabled ? DesignTokens.Colors.accent : DesignTokens.Colors.inactive)
                 Text(viewModel.distanceText(for: alert))
-                    .font(DesignTokens.Typography.micro)
-                    .foregroundStyle(DesignTokens.Colors.textTertiary)
+                    .font(DesignTokens.Typography.numeric)
+                    .foregroundStyle(alert.isEnabled ? DesignTokens.Colors.accent : DesignTokens.Colors.textTertiary)
                     .fixedSize()
             }
             .accessibilityElement(children: .combine)
         }
-        .padding(.horizontal, DesignTokens.Spacing.l)
-        .padding(.vertical, DesignTokens.Spacing.m)
+        .contentShape(Rectangle())
         .contextMenu {
             Button("Open \(alert.symbol)", systemImage: "chart.line.uptrend.xyaxis") { viewModel.openStock(alert.symbol) }
             Button("Edit", systemImage: "pencil") { viewModel.edit(alert) }
@@ -102,7 +102,7 @@ private func previewAlerts() -> some View {
     return NavigationStack {
         AlertsView(viewModel: AlertsViewModel(
             alertStore: store, watchlistStore: store, marketData: SampleMarketDataService(),
-            onOpenStock: { _ in }, onAddTicker: {}
+            interpreter: PreviewAlertInterpreter(), onOpenStock: { _ in }, onAddTicker: {}
         ))
     }
 }

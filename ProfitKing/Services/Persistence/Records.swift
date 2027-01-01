@@ -35,6 +35,7 @@ final class PriceAlertRecord {
     var isEnabled: Bool
     var createdAt: Date
     var lastTriggeredAt: Date?
+    var activeUntil: Date?
 
     init(_ alert: PriceAlert) {
         id = alert.id
@@ -47,6 +48,7 @@ final class PriceAlertRecord {
         isEnabled = alert.isEnabled
         createdAt = alert.createdAt
         lastTriggeredAt = alert.lastTriggeredAt
+        activeUntil = alert.activeUntil
     }
 
     func update(from alert: PriceAlert) {
@@ -58,6 +60,7 @@ final class PriceAlertRecord {
         criticalSound = alert.criticalSound
         isEnabled = alert.isEnabled
         lastTriggeredAt = alert.lastTriggeredAt
+        activeUntil = alert.activeUntil
     }
 
     var alert: PriceAlert {
@@ -71,7 +74,8 @@ final class PriceAlertRecord {
             criticalSound: criticalSound,
             isEnabled: isEnabled,
             createdAt: createdAt,
-            lastTriggeredAt: lastTriggeredAt
+            lastTriggeredAt: lastTriggeredAt,
+            activeUntil: activeUntil
         )
     }
 }

@@ -98,6 +98,7 @@ final class AlertMonitor {
 
     private func run() async {
         while !Task.isCancelled {
+            pauseEndedAlerts()
             let symbols = watchedSymbols()
             guard !symbols.isEmpty else {
                 try? await Task.sleep(for: .seconds(resubscribeInterval))
@@ -108,6 +109,15 @@ final class AlertMonitor {
                 await process(tick)
                 if Task.isCancelled || now() >= deadline { break }
             }
+        }
+    }
+
+    /// Turns off alerts whose end date has passed.
+    func pauseEndedAlerts() {
+        let date = now()
+        for var alert in (try? alertStore.alerts()) ?? [] where alert.isEnabled && alert.hasEnded(at: date) {
+            alert.isEnabled = false
+            try? alertStore.saveAlert(alert)
         }
     }
 

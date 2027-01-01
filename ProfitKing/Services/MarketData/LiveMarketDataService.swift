@@ -84,6 +84,11 @@ actor LiveMarketDataService: MarketDataService {
         return try await client.search(query)
     }
 
+    func nextEarnings(for symbol: String) async throws(MarketDataError) -> Date? {
+        guard let client = finnhubClient() else { return try await fallback.nextEarnings(for: symbol) }
+        return try await client.nextEarnings(for: symbol)
+    }
+
     nonisolated func priceStream(for symbols: [String]) -> AsyncStream<PriceTick> {
         AsyncStream { continuation in
             let task = Task {
